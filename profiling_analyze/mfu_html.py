@@ -22,13 +22,13 @@ def upgrade_script(text, *, template=False):
         ("meanPhase(a);scenario();","meanPhase(a);scenario();mfuMethodology();"),
         ("memory_pipeline:meanMemory(calls)}}","memory_pipeline:meanMemory(calls),mfu:sumMfu(calls.map(c=>c.resources.mfu))}}"),
         ("),[1,2])+memoryTable(view)}","),[1,2])+memoryTable(view)+mfuScopeHtml(view.mfu)}"),
-        ("components:times.map(()=>[0,0]),eid,line}","components:times.map(()=>[0,0]),eid,line,mfu:emptyMfu(),estimateKeys:[]}"),
+        ("components:times.map(()=>[0,0]),eid,line","components:times.map(()=>[0,0]),eid,line,mfu:emptyMfu(),estimateKeys:[]"),
         ("x.count+=count;x.total+=total;","const estimateKey=row[9]||'shape';if(!x.estimateKeys.includes(estimateKey))x.estimateKeys.push(estimateKey);addKernelMfu(x.mfu,currentRank.variants[id].mfu_estimates?.[estimateKey],count,total);x.count+=count;x.total+=total;"),
-        ("'通信算子的通信量','MFU']","'通信算子的通信量','MFU 估算']"),
+        ("'MFU']","'MFU 估算']"),
         ("v.category==='compute'?'未测量':'不适用']","operatorMfuCell(o)]"),
         ("innerHTML+=operatorMemory(o);","innerHTML+=operatorMemory(o)+operatorMfuDetails(o);"),
-        ('<span>平均时延<b>${ms(view.duration_ns)} ms</b></span><span>同步通信',
-         '<span>平均时延<b>${ms(view.duration_ns)} ms</b></span><span>MFU 估算<b>${mfuValue(view.mfu)}</b></span><span>同步通信'),
+        ('<span>同步通信',
+         '<span>MFU 估算<b>${mfuValue(view.mfu)}</b></span><span>同步通信'),
     ]
     for old,new in replacements:
         if new in text:

@@ -1,6 +1,6 @@
 {
   "name": "profiling-analyze",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "type": "skill",
   "description": "分析 Ascend profiling 导出，结合模型结构、并行与通信配置解释 NPU tracing，生成可复现的本地性能报告。",
   "files": [

@@ -2,7 +2,7 @@
 name: profiling-analyze
 description: '分析 Ascend profiling 导出，结合模型结构、并行与通信配置解释 NPU tracing，生成可复现的本地性能报告。'
 metadata:
-  version: '1.3.8'
+  version: '1.4.0'
   argument-hint: '提供 profiling 数据路径、采集工具和分析目标'
 ---
 

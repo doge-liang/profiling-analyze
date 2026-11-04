@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "base_profile": "ascend_default",
+  "include_categories": ["device_collective", "fused_communication", "host_gloo"],
+  "disable_rules": [],
+  "rules": [
+    {"id": "example.exact", "category": "device_collective", "domain": "device", "match": {"op": "exact", "value": "ExampleVerifiedCollective"}},
+    {"id": "example.prefix", "category": "fused_communication", "domain": "device", "match": {"op": "prefix", "value": "ExampleVerifiedFused_"}},
+    {"id": "example.regex", "category": "host_collective_candidate", "domain": "host", "match": {"op": "regex", "value": "^ExampleVerifiedHost_[0-9]+$"}}
+  ]
+}

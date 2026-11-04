@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "base_profile": "ascend_default",
+  "include_categories": ["device_collective", "fused_communication"],
+  "disable_rules": [],
+  "rules": []
+}

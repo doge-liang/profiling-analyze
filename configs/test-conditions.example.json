@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "case": {"name": "填写测试 case", "purpose": "推理系统 benchmark", "load_mode": "dummy"},
+  "models": {"target": {}, "draft": {}},
+  "deployment": {"dp": null, "ep": null, "tp": null, "pp": null},
+  "hardware": {"name": null, "device_count": null, "node_count": null, "performance": null},
+  "software": {"inference_engine": null, "cann": null, "driver": null},
+  "workload": {"batch_size": null, "batch_scope": null, "input_length": null, "output_length": null, "concurrency": null, "network_inputs": []},
+  "speculation": {"enabled": null, "method": null, "mtp_layers": null, "draft_layers": null, "num_speculative_tokens": null},
+  "execution": {"mode": null},
+  "capture": {"description": null, "warmup_policy": null}
+}

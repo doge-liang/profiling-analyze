@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "model_type": "deepseek_v4",
+  "kernel": "KvQuantSparseAttnSharedkv",
+  "input_count": 14,
+  "parameters": {"1": "ori_kv", "2": "cmp_kv"},
+  "sources": [
+    {"path": "code/10t/vllm-ascend/vllm_ascend/attention/dsa_v1.py", "sha256": "5c476b1182448622c81d6dfe4309a064eb8331579432d2bb6b8ecb5c669dc38c"},
+    {"path": "code/10t/vllm-ascend/vllm_ascend/attention/dsa_attn_kv_plan.py", "sha256": "555432a4e1ede6159891c5fe8ef2d09885ce5d3ee71d1ca522da97a9f21b7b7f"},
+    {"path": "code/10t/ops-transformer/experimental/attention/kv_quant_sparse_attn_sharedkv/op_host/kv_quant_sparse_attn_sharedkv_def.cpp", "sha256": "3873983cc2b0dcdbff588ef5470f46193cc25bd325f351fecb05ba96b57073df"}
+  ],
+  "scope": "Observed attention-consumer storage tensors only. dsa_v1 passes swa_kv_cache as ori_kv and compress_kv_cache as cmp_kv. Operator definition fixes positions 1 and 2. Not a claim about all cache components, tensor values, logical context length or physical traffic."
+}

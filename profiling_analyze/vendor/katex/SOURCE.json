@@ -1,0 +1,11 @@
+{
+  "name": "KaTeX",
+  "version": "0.19.1",
+  "license": "MIT",
+  "distribution": "https://github.com/KaTeX/KaTeX/releases/download/v0.19.1/katex.zip",
+  "documentation": "https://katex.org/docs/browser",
+  "sha384": {
+    "katex.min.js": "a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE",
+    "katex.min.css": "WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG"
+  }
+}

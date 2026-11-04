@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "adapter": "deepseek_v4_embedding_entry_v1",
+  "model_type": "deepseek_v4",
+  "required_runtime_sources": ["runner", "output", "layer", "dspark"],
+  "embedding": {
+    "path": "code/10t/vllm-ascend/vllm_ascend/ops/vocab_parallel_embedding.py",
+    "sha256": "ff720edd3a02b65a0dc4418dabac5b3d9ab5446cbe0ea857259c98976822cabc",
+    "contract": "TP=1 forward_native passes input_ through masked_input.long() to quant_method.embedding; no vocabulary partition or all-gather branch. Model forward begins with embed_input_ids; DSpark forward begins with embed_tokens."
+  },
+  "scope": "Observed matched Cast/Embedding prefix of a verified canonical forward; source-derived parameter identity, not tensor-address identity or effective token counts."
+}

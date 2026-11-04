@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "adapter": "ascend_dspark_reviewed_runtime_v1",
+  "scope": "Reviewed static source contracts, not dynamic request identity or clock certification",
+  "files": {
+    "runner": {
+      "path": "code\\10t\\vllm-ascend\\vllm_ascend\\worker\\model_runner_v1.py",
+      "sha256": "d12b0fd2ee5a246895480d34290f35f7168ee6031af46cc0d0b4c6be7dbe1e2d",
+      "symbols": [
+        {
+          "name": "_prepare_inputs",
+          "line": 1128,
+          "end_line": 1546
+        },
+        {
+          "name": "execute_model",
+          "line": 2043,
+          "end_line": 2459
+        },
+        {
+          "name": "sample_tokens",
+          "line": 2462,
+          "end_line": 2697
+        },
+        {
+          "name": "_sample",
+          "line": 2700,
+          "end_line": 2727
+        },
+        {
+          "name": "_model_forward",
+          "line": 2891,
+          "end_line": 2921
+        },
+        {
+          "name": "_determine_batch_execution_and_padding",
+          "line": 2976,
+          "end_line": 3075
+        },
+        {
+          "name": "_build_attention_metadata",
+          "line": 3077,
+          "end_line": 3386
+        }
+      ]
+    },
+    "output": {
+      "path": "code\\10t\\vllm\\vllm\\v1\\worker\\gpu_model_runner.py",
+      "sha256": "993f2c926012241bcb8cc7f568c8e82968e4d81ca125641c831ecf501aac02ac",
+      "symbols": [
+        {
+          "name": "AsyncGPUModelRunnerOutput",
+          "line": 259,
+          "end_line": 350
+        }
+      ]
+    },
+    "worker": {
+      "path": "code\\10t\\vllm\\vllm\\v1\\executor\\multiproc_executor.py",
+      "sha256": "ceb3477473bdb1de36e01687e0b2083ad239d42b1ddc2ec8cec16ba2c477efa6",
+      "symbols": [
+        {
+          "name": "enqueue_output",
+          "line": 950,
+          "end_line": 967
+        },
+        {
+          "name": "handle_output",
+          "line": 969,
+          "end_line": 977
+        },
+        {
+          "name": "async_output_busy_loop",
+          "line": 979,
+          "end_line": 995
+        },
+        {
+          "name": "worker_busy_loop",
+          "line": 997,
+          "end_line": 1022
+        }
+      ]
+    },
+    "graph": {
+      "path": "code\\10t\\vllm-ascend\\vllm_ascend\\compilation\\acl_graph.py",
+      "sha256": "c8ab2fe6aaae034b03e9e34b9c07fd445046564acd5d45e2c24b5ea5232c5a74",
+      "symbols": [
+        {
+          "name": "ACLGraphWrapper",
+          "line": 60,
+          "end_line": 267
+        }
+      ]
+    },
+    "dispatch": {
+      "path": "code\\10t\\vllm\\vllm\\v1\\cudagraph_dispatcher.py",
+      "sha256": "51f632753af729aeee6ce4a802d9d74b64f22eef02a524f36e2a24b07ef0cf63",
+      "symbols": [
+        {
+          "name": "initialize_cudagraph_keys",
+          "line": 166,
+          "end_line": 233
+        },
+        {
+          "name": "dispatch",
+          "line": 235,
+          "end_line": 324
+        }
+      ]
+    },
+    "graph_mode": {
+      "path": "code\\10t\\vllm\\vllm\\config\\compilation.py",
+      "sha256": "31e1ebbf69af2b5f0c46d4b92caad47c4f87e594df339ba25038309f0836e0a5",
+      "symbols": [
+        {
+          "name": "CUDAGraphMode",
+          "line": 53,
+          "end_line": 103
+        }
+      ]
+    },
+    "dspark": {
+      "path": "code\\10t\\vllm-ascend\\vllm_ascend\\models\\deepseek_v4\\dspark.py",
+      "sha256": "80d3a195f7590d928fb0dd15f9ee01874119a84060abb7fbac4da4b81deb8431",
+      "symbols": [
+        {
+          "name": "_get_dspark_num_mtp_layers",
+          "line": 65,
+          "end_line": 69
+        },
+        {
+          "name": "DeepseekV4DSparkModel",
+          "line": 118,
+          "end_line": 307
+        },
+        {
+          "name": "DSparkDeepseekV4ForCausalLM",
+          "line": 311,
+          "end_line": 544
+        }
+      ]
+    },
+    "proposer": {
+      "path": "code\\10t\\vllm-ascend\\vllm_ascend\\spec_decode\\llm_base_proposer.py",
+      "sha256": "32a3a9e2a398c9dbc33d1878927482d09b20cc89ebcfa54df64e284b31786555",
+      "symbols": [
+        {
+          "name": "_run_merged_draft",
+          "line": 1312,
+          "end_line": 1678
+        }
+      ]
+    },
+    "spec_config": {
+      "path": "code\\10t\\vllm\\vllm\\config\\speculative.py",
+      "sha256": "83cbb26932b9ec0633753b58e8fe666f55c779580b32fba750cf569cde67c40c",
+      "symbols": [
+        {
+          "name": "SpeculativeConfig",
+          "line": 83,
+          "end_line": 1435
+        }
+      ]
+    },
+    "layer": {
+      "path": "code\\10t\\vllm-ascend\\vllm_ascend\\models\\deepseek_v4\\model.py",
+      "sha256": "518c7183b4372ee8e288016a759a7cce78590bb2c1ba0ddd1653ee1ba9f897cc",
+      "symbols": [
+        {
+          "name": "DeepseekV2DecoderLayer",
+          "line": 643,
+          "end_line": 734
+        }
+      ]
+    }
+  },
+  "device_stage_program": "device-dspark-stages-v1.json"
+}

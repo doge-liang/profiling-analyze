@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local environments and credentials
+.env
+.env.*
+!.env.example
+
+# Local profiling inputs and generated outputs
+/data/
+/reports/
+/outputs/
+.profiling-cache/
+.test-artifacts-*/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Editors and operating systems
+.vscode/
+.idea/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

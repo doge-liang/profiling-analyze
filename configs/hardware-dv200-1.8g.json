@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "name": "DV200 1.8G",
+  "peak_tflops": {"fp16": 1770, "fp8": 3540, "fp4": 14160},
+  "hbm_bandwidth_bytes_s": 18800000000000,
+  "hbm_capacity_bytes": 282000000000,
+  "io_bandwidth_bytes_s": 1344000000000,
+  "counter_time_semantics": "unverified",
+  "notes": "User-approved reference defaults for estimates, not hardware detected from profiling. No default BF16/FP32/mixed-input peak equivalence, efficiency factors, or fixed overhead. Decimal SI units."
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "rule": "dspark_force_eplb_full_batch_v1",
+  "files": {
+    "vllm-ascend/vllm_ascend/ops/fused_moe/force_eplb.py": "bd85c5f499f04a6e15aa23fca8b653d1c527cd35651c80da4504efae8cdd5f2a",
+    "vllm-ascend/vllm_ascend/ops/fused_moe/routed_experts.py": "6f14cd72a7d300a043f1034522355ef050160a76b0c7fe22fa8f42c1fa3770c9",
+    "vllm-ascend/vllm_ascend/ops/fused_moe/token_dispatcher.py": "d1785bb0eae029866a0e1fd683982244523ace0789a4981a1b613897a1dcfa6c",
+    "vllm-ascend/vllm_ascend/ops/fused_moe/prepare_finalize.py": "19d7d17ccff6ff1d55c391142dbe1f4c5e849a6e0132fa7ad0872999ebb7aa53",
+    "vllm-ascend/vllm_ascend/ascend_forward_context.py": "c2cc1eb2ba541dbcb188a0d18a3a5111f8b2d4bee7a4d37432b3342d0be14143",
+    "vllm/vllm/v1/worker/gpu/spec_decode/dspark/speculator.py": "f22c6494ee06f5737d3c926b423157f66603d0d091f300042b02ae9acd4b0b92",
+    "ops-transformer/gmm/grouped_matmul/docs/aclnnGroupedMatmulWeightNz.md": "7499b8a3e5e1305d19c90c61f61b35d6ba288eecf19615b21b639de8637d334d",
+    "ops-transformer/gmm/grouped_matmul/op_kernel/arch35/weight_quant_basic_block/basic_block_vf_mx.h": "c9a73ce7b62db44a896e76961421852949262627c4f736b706c97e49913709e2",
+    "ops-transformer/gmm/grouped_matmul/op_kernel/arch35/weight_quant_basic_block/weight_quant_cube_compute.h": "f1a76a383d65dff633f7993b49fe19b27785383e809a6f8beebf0ba870743019"
+  },
+  "evidence": {
+    "routing": "force_eplb._build_round_robin_topk: col=cursor%ep_size. With top_k==ep_size and contiguous expert placement, each valid token contributes once to each EP rank.",
+    "mask": "ascend_forward_context sets mc2_mask from num_actual_tokens; prepare_finalize preserves or pads masks. Values are not in CSV; estimate scenarios bracket configured full-Batch positions versus execution positions.",
+    "grouped": "groupListOptional bounds valid output rows; M-capacity is not sum(M_g). Logical N/K verified using input/output and packed weight element count.",
+    "precision": "basic_block_vf_mx AntiQuantMxA8W4NzNkVf expands 4-bit weights into 8-bit output; weight_quant_cube_compute LaunchMatmul consumes LocalTensor<xType> weightL1 and activation xType. FP8 Cube peak is a source-based reference estimate, not deployed binary certification."
+  }
+}

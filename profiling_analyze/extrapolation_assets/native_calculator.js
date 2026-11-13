@@ -114,13 +114,10 @@ function renderEstimates(){
  const variants=['method1','method2','measured'];
  $('scenarioRows').innerHTML=variants.flatMap(method=>layerOperatorComparisons(c,estimate(c,{...p,dcMethod:method})).map(row=>`<tr><td>${dcNames[method]}</td>${layerComparisonCells(row)}</tr>`)).join('');
  const sweep=[...new Set([c.params.source_k,p.k,p.dk,8,16,24,32,48,64])].filter(k=>k<=c.params.source_experts/c.params.source_ep*targetEp(c,p)).sort((a,b)=>a-b);
- const gmmSeries=Object.entries(c.methods[0].types).map(([kind,type],index)=>({kind,color:colors[index],points:sweep.map(k=>({x:k,y:type.gmm===null?null:type.gmm*(p.gmmMethod==='topk'?k/c.params.source_k:1)}))}));
- const gmmMaximum=Math.max(0,...gmmSeries.flatMap(series=>series.points.map(point=>point.y)).filter(Number.isFinite));
- for(const series of gmmSeries)chart('gmmSensitivity-'+series.kind,[{label:series.kind,color:series.color,points:series.points}],{unit:'ms/层',xTitle:'TopK（激活专家数）',yTitle:'平均每层耗时（ms/层）',yMaximum:gmmMaximum>0?gmmMaximum*1.15:1,precision:6});
- $('gmmSensitivityValues').innerHTML='<table><thead><tr><th>TopK</th>'+gmmSeries.map(series=>`<th>${series.kind}（ms/层）</th>`).join('')+'</tr></thead><tbody>'+sweep.map((k,index)=>'<tr><td>'+k+'</td>'+gmmSeries.map(series=>'<td>'+(series.points[index].y===null?'—':series.points[index].y.toFixed(6))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ chart('gmmSensitivity',Object.entries(c.methods[0].types).map(([kind,t])=>({label:kind,points:sweep.map(k=>({x:k,y:t.gmm===null?null:t.gmm*(p.gmmMethod==='topk'?k/c.params.source_k:1)}))})),{unit:'ms/层',xTitle:'TopK（每 token 激活专家数）',yTitle:'平均每层耗时（ms/层）'});legend('gmmSensitivityLegend',['HCA','CSA','SWA']);
  chart('scenarioChart',variants.map(method=>({label:dcNames[method],points:sweep.map(k=>({x:k,y:estimate(c,{...p,k,dcMethod:method}).full}))})),{xTitle:'主模型 TopK',yTitle:'目标全层周期（ms/周期）'});legend('scenarioLegend',variants.map(m=>dcNames[m]));
  renderTrendPanels(p);
- $('gmmFixedNote').textContent=`固定 ${c.id}、节点=${p.nodes}、层数=${p.depth}。各角色独立扫描 TopK，三图共用相同坐标范围，数值表与悬浮提示显示六位小数。`;
+ $('gmmFixedNote').textContent=`固定 ${c.id}、节点=${p.nodes}、层数=${p.depth}，横轴为各角色 TopK。`;
  $('scenarioFixedNote').textContent=`固定 ${c.id}、草稿 TopK=${p.dk}、节点=${p.nodes}、主层数=${p.depth}，横轴为主模型 TopK。`;
  renderOperatorDiagnostics();
  $('durationRows').innerHTML=estimates.map(({c,r})=>`<tr><td>${safe(c.id)}</td><td>${safe(c.rank)}</td><td>${c.params.source_layers}+${c.params.draft_layers}</td><td>${n(r.base)}</td><td>${p.depth}+${c.params.draft_layers}</td><td>${n(r.full)}</td><td>${n(metricValue(r,c,'tpot'))}</td><td>${n(metricValue(r,c,'throughput'))}</td></tr>`).join('');

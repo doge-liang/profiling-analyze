@@ -14,5 +14,3 @@ main{max-width:1660px}.diagnostic-grid{display:grid;grid-template-columns:repeat
 .resource-table caption{text-align:left;font-size:11px;color:#52637a;padding:0 0 8px;caption-side:top}.heatmap-scale{display:flex;align-items:center;gap:8px;font-size:11px;color:#52637a;margin:10px 0}.heatmap-scale i{height:9px;flex:1;max-width:220px;background:linear-gradient(to right,rgba(35,102,200,.04),rgba(35,102,200,.38));border:1px solid #dce4ef}.chart-axes .axis-tick{font-variant-numeric:tabular-nums}
 
 #operatorDiagnostics>.diagnostic-grid{grid-template-columns:minmax(0,1fr)}.operator-view-note{margin:0 0 14px;padding:10px 12px;background:#f5f8fc;border-radius:6px}
-
-.sensitivity-grid>.chart-panel{grid-column:1/-1}.gmm-type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.gmm-type-grid h4{font-size:13px;margin:0 0 6px}.gmm-type-grid>div{min-width:0}.gmm-type-grid .charts{height:215px}#gmmSensitivityValues{margin-top:14px}#gmmSensitivityValues td,#gmmSensitivityValues th{padding:7px 12px;font-size:12px}@media(max-width:850px){.gmm-type-grid{grid-template-columns:1fr}}

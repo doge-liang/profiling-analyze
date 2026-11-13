@@ -10,7 +10,7 @@ function axisNumber(value){
  if(absolute>=1e6||(absolute>0&&absolute<.0001))return value.toExponential(1);
  return Number(value.toPrecision(3)).toLocaleString('zh-CN',{maximumSignificantDigits:3});
 }
-function chart(id,series,{bars=false,unit='ms',connect=true,xTitle='',yTitle='',yMaximum=null,precision=3}={}){
+function chart(id,series,{bars=false,unit='ms',connect=true,xTitle='',yTitle=''}={}){
  const canvas=$(id),box=canvas.parentElement;
  yTitle=yTitle||'耗时（'+unit+'）';
  canvas.setAttribute('data-x-title',xTitle);canvas.setAttribute('data-y-title',yTitle);
@@ -23,7 +23,7 @@ function chart(id,series,{bars=false,unit='ms',connect=true,xTitle='',yTitle='',
   const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,width,height);
   const xs=[...new Set(series.flatMap(s=>s.points.map(p=>p.x)))].sort((a,b)=>typeof a==='number'?a-b:0);
   const observedMax=Math.max(0,...series.flatMap(s=>s.points.map(p=>p.y)).filter(v=>typeof v==='number'&&Number.isFinite(v)));
-  const max=Number.isFinite(yMaximum)&&yMaximum>0?yMaximum:observedMax>0?Math.min(observedMax*1.15,Number.MAX_VALUE):1;
+  const max=observedMax>0?Math.min(observedMax*1.15,Number.MAX_VALUE):1;
   const left=64,right=20,top=36,bottom=xTitle?52:36,w=width-left-right,h=height-top-bottom;
   const numeric=xs.every(v=>typeof v==='number');
   const x=i=>{
@@ -44,7 +44,7 @@ function chart(id,series,{bars=false,unit='ms',connect=true,xTitle='',yTitle='',
    [...s.points].sort((a,b)=>xs.indexOf(a.x)-xs.indexOf(b.x)).forEach(p=>{if(p.y===null||!Number.isFinite(p.y)){previousIndex=-2;return;}const index=xs.indexOf(p.x),xx=x(index),yy=y(p.y);if(previousIndex>=0)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);previousIndex=index;});if(!bars&&canConnect)ctx.stroke();ctx.setLineDash([]);
    s.points.forEach(p=>{if(p.y===null||!Number.isFinite(p.y))return;const index=xs.indexOf(p.x),xx=x(index),yy=y(p.y);let hitX=xx;
     if(bars){const bw=Math.min(36,w/Math.max(xs.length,1)/series.length*.6);hitX=xx+(j-(series.length-1)/2)*(bw+3);ctx.fillRect(hitX-bw/2,yy,bw,top+h-yy);}else{ctx.beginPath();ctx.arc(xx,yy,4,0,Math.PI*2);ctx.fill();}
-    points.push({x:hitX,y:yy,text:`${s.label}\n${p.x} · ${p.y.toLocaleString('zh-CN',{minimumFractionDigits:precision,maximumFractionDigits:precision})} ${unit}`});
+    points.push({x:hitX,y:yy,text:`${s.label}\n${p.x} · ${n(p.y)} ${unit}`});
    });
   });
   canvas.onpointermove=e=>{const rect=canvas.getBoundingClientRect(),xx=e.clientX-rect.left,yy=e.clientY-rect.top;const nearest=points.reduce((a,p)=>Math.hypot(p.x-xx,p.y-yy)<Math.hypot(a.x-xx,a.y-yy)?p:a,points[0]||{x:1e9,y:1e9});let tip=box.querySelector('.tooltip');if(!tip){tip=document.createElement('div');tip.className='tooltip';box.append(tip);}tip.hidden=Math.hypot(nearest.x-xx,nearest.y-yy)>45;tip.textContent=nearest.text||'';tip.style.left=Math.max(0,Math.min(width-230,xx+10))+'px';tip.style.top=Math.max(0,yy-60)+'px';};

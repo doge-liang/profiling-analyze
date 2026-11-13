@@ -97,14 +97,7 @@ section{scroll-margin-top:80px}
     </div>
   </article>
   <div class="diagnostic-grid sensitivity-grid">
-    <article class="chart-panel" id="gmmSensitivityPanel"><h3>GroupMatMul 随 TopK 变化</h3><p class="sub" id="gmmFixedNote"></p>
-      <div class="gmm-type-grid">
-        <div><h4>主模型 HCA</h4><div class="charts"><canvas id="gmmSensitivity-HCA"></canvas></div></div>
-        <div><h4>主模型 CSA</h4><div class="charts"><canvas id="gmmSensitivity-CSA"></canvas></div></div>
-        <div><h4>草稿 SWA</h4><div class="charts"><canvas id="gmmSensitivity-SWA"></canvas></div></div>
-      </div>
-      <div id="gmmSensitivityValues" class="scroll"></div>
-    </article>
+    <article class="chart-panel"><h3>GroupMatMul 随 TopK 变化</h3><p class="sub" id="gmmFixedNote"></p><div id="gmmSensitivityLegend" class="legend"></div><div class="charts"><canvas id="gmmSensitivity"></canvas></div></article>
     <article class="chart-panel"><h3>通信方法对全层周期的影响</h3><p class="sub" id="scenarioFixedNote"></p><div id="scenarioLegend" class="legend"></div><div class="charts"><canvas id="scenarioChart"></canvas></div></article>
   </div>
   <details><summary>平均每层算子对照与 Duration 明细</summary>

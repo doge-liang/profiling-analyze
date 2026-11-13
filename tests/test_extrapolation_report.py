@@ -159,9 +159,6 @@ class ExtrapolationReportTests(unittest.TestCase):
             self.assertIn('id="sTrend-fullLegend"',page)
             self.assertIn('id="trendKindS"',page)
             self.assertIn('id="operatorViewHelp"',page)
-            for kind in ('HCA','CSA','SWA'):
-                self.assertIn('id="gmmSensitivity-'+kind+'"',page)
-            self.assertIn('id="gmmSensitivityValues"',page)
             self.assertIn('先累计每个参考层中该算子的多次调用耗时，再对参考层和保留周期求平均',page)
             self.assertIn('data-y-title',page)
             self.assertIn('纵轴 · ',page)

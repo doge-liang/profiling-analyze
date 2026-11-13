@@ -1,5 +1,11 @@
 # Python 分析入口
 
+## 减层 / TopK / EP 外推
+
+原始采样使用 `ep-extrapolate --cases <归档schema2配置> --engine-root <ascend-ep-extrapolator本地目录> --output <新目录>`，可选 `--workers`、`--parallel case|rank`、`--comm-reference` 和 `--title`。生成 `native/` 原生 JSON/CSV、`analysis.log`、`analysis_provenance.json` 及 `report/workload_report.html`。
+
+仅重绘已有结果使用 `ep-report --input <model_architecture_report.json> --output <新目录>`，可选 `--title`。报告直接消费 JSON，以专题图表、明细及 KaTeX 呈现结果。输入配置、归档版本、物理卡 / 逻辑 NPU、三种场景与验收见[外推工作流](../references/ep-extrapolation.md)。
+
 ## MFU 公式补算
 
 已有设备报告使用 `python -m profiling_analyze estimate-mfu --input <报告目录>` 增加 Shape FLOPs 和 MFU 估算；同时提供已确认的 `--runtime-root`、`--runtime-script` 可启用源码匹配的 DSpark force-EPLB 场景。原地更新派生页面数据，保留原始耗时和事件成员，写出 `mfu_estimates.json`、`mfu_validation.json`。默认设备模板也自动计算受支持的矩阵 Shape 子集。公式、覆盖率与适用条件见[MFU 估算](../references/mfu-estimation.md)，完成后重新导出分享包。

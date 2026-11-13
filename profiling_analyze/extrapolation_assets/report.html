@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模型外推与 Profiling 分析报告</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#18283e;background:#f4f6fa;font-size:14px;--blue:#245bce;--muted:#617188;--line:#e0e6ef}*{box-sizing:border-box}body{margin:0}header{background:#11233e;color:white;padding:28px max(24px,calc((100vw - 1360px)/2));display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:25px;margin:0 0 8px;font-weight:650}header p{color:#b7c7e0;margin:0;font-size:13px}main{max-width:1408px;margin:auto;padding:24px}nav{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:24px}nav a{padding:4px 0 14px;text-decoration:none;color:var(--muted)}nav a:first-child{color:var(--blue);border-bottom:3px solid var(--blue)}h2{font-size:19px;margin:0 0 18px}h3{font-size:15px;margin:0 0 8px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}.controls{display:flex;gap:16px;flex-wrap:wrap;align-items:end}.controls label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted)}input,select,button{font:inherit;border:1px solid #cdd7e5;background:white;color:#18283e;border-radius:6px;padding:9px 11px;min-height:38px}input{width:105px}button{cursor:pointer;color:var(--blue)}button:hover{background:#edf3ff}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7eabff;outline-offset:2px}.controls select{min-width:130px}.sub{font-size:12px;color:var(--muted);line-height:1.8;margin:12px 0 0}.notice{background:#edf3ff;border-left:3px solid #6794ed;padding:12px 16px;line-height:1.8;font-size:12px;margin-top:16px}.error{color:#a12d25;background:#fff0ed;padding:12px;border-radius:6px;margin-top:12px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}.kpi{background:white;border:1px solid var(--line);border-radius:12px;padding:20px}.kpi p{font-size:12px;color:var(--muted);margin:0 0 12px}.kpi strong{font-size:29px;letter-spacing:-.7px;font-weight:650}.kpi small{display:block;color:var(--muted);font-size:12px;margin-top:9px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.grid2 .card{min-width:0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:12px}th,td{padding:12px 10px;border-bottom:1px solid #e9edf3;text-align:right;font-variant-numeric:tabular-nums}th{color:#52637a;background:#f8fafc;font-weight:550}th:first-child,td:first-child{text-align:left}tbody tr:hover{background:#f7faff}.up{color:#ab5232}.down{color:#137b6d}.charts{position:relative;height:300px;margin-top:12px}canvas{width:100%;height:100%}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:12px 0}.legend span:before{content:'';display:inline-block;width:14px;height:3px;margin:0 6px 3px 0;background:var(--c)}.heading{display:flex;align-items:center;justify-content:space-between;gap:15px}.tag{color:#6f7c8e;font-size:12px}details{line-height:1.9}summary{cursor:pointer;font-weight:550}.formula{font-family:"Cascadia Code",Consolas,monospace;background:#f5f7fb;padding:14px;white-space:pre-wrap;font-size:12px;border-radius:6px;overflow:auto}.tooltip{position:absolute;background:#17283feF;color:white;padding:10px;border-radius:6px;pointer-events:none;white-space:pre-line;font-size:12px;z-index:3;max-width:270px}footer{font-size:12px;color:var(--muted);padding:8px 0 30px}section{scroll-margin-top:20px}#estimateContent[hidden]{display:none}@media(max-width:950px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}main{padding:16px}header{padding:24px 16px}h1{font-size:21px}.card{padding:16px}}@media(max-width:500px){.kpis{gap:10px}.kpi{padding:14px}.kpi strong{font-size:23px}.controls{gap:10px}input{width:90px}header .tag{display:none}}@media print{button,nav{display:none}.card,.kpi{break-inside:avoid}body{background:white}}
+body{padding-top:64px}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:64px;align-items:center;padding:8px max(24px,calc((100vw - 1360px)/2));margin:0;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 3px 12px #11233e0d;overflow-y:hidden}
+nav a,nav a:first-child{padding:12px 0;line-height:20px;color:var(--muted);border-bottom:3px solid transparent}
+nav a[aria-current="location"]{color:var(--blue);border-bottom-color:var(--blue)}
+section{scroll-margin-top:80px}
+@media(max-width:950px){nav{padding-left:16px;padding-right:16px}}
+@media print{body{padding-top:0}}
+/*__WORKBOOK_CSS__*/
+</style>
+<header><div><h1>模型外推与 Profiling 分析报告</h1><p>8 主层 + 3 草稿层实测 · 全层条件估算 · 层、阶段与算子分析</p></div><span class="tag" style="color:#b7c7e0">归档实测与条件估算</span></header>
+<main>
+<nav id="reportIndex" aria-label="报告目录"><a href="#estimate">模型外推</a><a href="#operatorDiagnostics">算子与阶段</a><a href="#trendDashboard">参数趋势</a><a href="#analysisReport">实测明细</a><a href="#overview">实测结果汇总</a><a href="#sources">公式与推导条件</a></nav>
+<section id="estimate"><div class="card"><h2>外推参数</h2><p id="analysisSource" class="sub" style="margin:0 0 16px"></p><div class="controls">
+<label>实测基线<select id="baseline"></select></label>
+<label>GroupMatMul 外推方法<select id="gmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label>
+<label>Dispatch / Combine 外推方法<select id="dcMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label>
+<label>主模型 TopK<input id="topk" type="number" min="1" max="224" step="1" value="24"></label>
+<label>草稿 TopK<input id="draftTopk" type="number" min="1" max="224" step="1" value="24"></label>
+<label>EP组节点数<input id="nodes" type="number" min="1" step="1" value="16"></label>
+<label>目标 DP（吞吐换算）<input id="targetDp" type="number" min="1" value="128"></label>
+<label>目标物理卡数<input id="targetCards" type="number" min="1" value="128"></label>
+<label>目标主模型层数<input id="depth" type="number" min="8" max="1000" step="1" value="61"></label>
+<label>其中 HCA 层数<input id="hca" type="number" min="0" step="1" value="31"></label>
+<label>Dispatch / Combine 每次附加耗时（μs）<input id="overhead" type="number" min="0" max="10000" step="1" value="14"></label>
+<button id="reset">恢复本 case 参数</button></div>
+<p class="sub" id="baselineDescription"></p><p class="sub">DP 与物理卡输入用于固定周期假设下的吞吐换算和逻辑预算核验。DP 改变的工作量及调度影响需由对应采样补充。</p><p class="sub" id="methodDescription"></p>
+<div id="error" class="error" role="alert" hidden></div></div>
+<div id="estimateContent"><div class="kpis" aria-live="polite">
+  <div class="kpi"><p>源减层实测 Duration · 8 主层 + 3 草稿层</p><strong id="kBase"></strong><small id="kRank"></small></div>
+  <div class="kpi"><p>目标全层估计 Duration</p><strong id="kFull"></strong><small id="kDepth"></small></div>
+</div>
+<div class="card"><div class="heading"><h2>GroupMatMul / Dispatch / Combine</h2><span class="tag">单层参考均值 · ms/层</span></div><div class="scroll"><table><thead><tr><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="operatorRows"></tbody></table></div><p class="sub">GroupMatMul 对应路由阶段 GroupedMatmul / Ggmm 内核子集。HCA/CSA 的实测参考排除主模型第 0 层，草稿使用 SWA 层。单层数值是该类别全部参考样本的均值，Dispatch / Combine 包含融合执行成本。</p></div>
+</div></section>
+<section id="operatorDiagnostics" class="card">
+  <div class="heading"><h2>算子与阶段分析</h2><span id="operatorScopeNote" class="tag"></span></div>
+  <div class="controls local-controls">
+    <label>参考层类别<select id="operatorKind"><option value="HCA">主模型 HCA</option><option value="CSA">主模型 CSA</option><option value="SWA">草稿 SWA</option></select></label>
+    <label>Top 20 及明细的耗时口径<select id="operatorView"><option value="target">目标同类层累计估计（ms）</option><option value="source">实测参考层平均耗时（ms/参考层）</option></select></label>
+    <button id="exportOperators">导出算子与实测资源数据</button>
+  </div>
+  <div class="sub operator-view-note" id="operatorViewHelp">
+    <ol style="margin:0;padding-left:22px;line-height:1.8">
+      <li><strong>目标同类层累计估计</strong>采用“估计平均每层算子耗时 × 目标同类层数”，例如主模型 HCA 的31层合计。</li>
+      <li><strong>实测参考层平均耗时</strong>在当前 Rank 内，先累计每个参考层中该算子的多次调用耗时，再对参考层和保留周期求平均。</li>
+    </ol>
+    <p id="operatorViewNote" style="margin:8px 0 0"></p>
+  </div>
+  <div class="diagnostic-grid">
+    <article class="chart-panel"><h3>Top 20 算子耗时与占比</h3><div id="operatorTop20" class="operator-plot"></div><p class="sub">蓝柱为当前视图的算子累计耗时，绿色折线为各算子占该视图已知算子累计耗时的比例。并发 Kernel 分别累计。</p></article>
+    <article class="chart-panel"><h3>拆阶段耗时对照</h3><div id="stageBreakdown" class="operator-plot"></div><p class="sub" id="stageScopeNote"></p></article>
+    <article class="chart-panel"><h3>算子资源热力图 <span class="measured-label">实测资源值</span></h3><div id="operatorHeatmap" class="resource-table"></div><p class="sub">沿用所选参考层的原始 PMU，按对应 AIC / AIV 周期加权。缺测保留空缺。</p></article>
+    <article class="chart-panel"><div class="heading"><h3>算子资源贡献 <span class="measured-label">实测资源值</span></h3><label>排序<select id="resourceDimension"><option value="0">Cube</option><option value="1">Vector</option><option value="2">AIC MTE2</option><option value="3">AIV MTE2</option></select></label></div><div class="legend resource-legend"><span style="--c:#2366c8">Cube</span><span style="--c:#009d84">Vector</span><span style="--c:#8b5be2">AIC MTE2</span><span style="--c:#d5779f">AIV MTE2</span></div><div id="operatorContribution" class="operator-plot"></div><p class="sub">各流水线以实测范围内全部算子的该项资源时间为分母，资源值沿用实测。图中不叠加目标层数或 TopK 倍率。</p></article>
+  </div>
+  <p class="sub" id="operatorResourceNote"></p>
+  <details><summary>完整算子数据与资源覆盖</summary><div id="operatorDetails" class="scroll"></div></details>
+</section>
+<section id="trendDashboard" class="card">
+  <div class="heading"><h2>各基线的全层外推</h2><button id="exportEstimates">导出平均每层算子对照 CSV</button></div>
+  <article class="trend-panel" id="sTrendPanel" aria-labelledby="sTrendTitle">
+    <h3 id="sTrendTitle">固定 BS · 观察投机步长 S 的变化</h3>
+    <fieldset class="trend-filters"><legend>本面板筛选 · 作用于下方六张图</legend>
+      <label>固定每 DP Batch<select id="fixedBs"></select></label>
+      <label>固定 API<select id="trendApiS"></select></label>
+      <label>固定采样条件<select id="trendCohortS"></select></label>
+    <label>算子层类别<select id="trendKindS"></select></label></fieldset>
+    <p class="sub trend-scope" id="sTrendNote"></p>
+    <div class="trend-metrics">
+      <div class="metric-chart"><h4>完整周期</h4><div id="sTrend-fullLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-full" aria-label="固定 BS · 观察投机步长 S 的变化 · 完整周期"></canvas></div></div>
+      <div class="metric-chart"><h4>TPOT（配置 Neff）</h4><div id="sTrend-tpotLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-tpot" aria-label="固定 BS · 观察投机步长 S 的变化 · TPOT（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><h4>单物理卡吞吐（配置 Neff）</h4><div id="sTrend-throughputLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-throughput" aria-label="固定 BS · 观察投机步长 S 的变化 · 单物理卡吞吐（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><h4>GroupMatMul 平均每层耗时</h4><div id="sTrend-gmmLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-gmm" aria-label="固定 BS · 观察投机步长 S 的变化 · GroupMatMul 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4>Dispatch 平均每层耗时</h4><div id="sTrend-dispatchLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-dispatch" aria-label="固定 BS · 观察投机步长 S 的变化 · Dispatch 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4>Combine 平均每层耗时</h4><div id="sTrend-combineLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-combine" aria-label="固定 BS · 观察投机步长 S 的变化 · Combine 平均每层耗时"></canvas></div></div>
+    </div>
+  </article>
+  <article class="trend-panel" id="bsTrendPanel" aria-labelledby="bsTrendTitle">
+    <h3 id="bsTrendTitle">固定 S · 观察每 DP Batch 的变化</h3>
+    <fieldset class="trend-filters"><legend>本面板筛选 · 作用于下方六张图</legend>
+      <label>固定投机步长 S<select id="fixedS"></select></label>
+      <label>固定 API<select id="trendApiBs"></select></label>
+      <label>固定采样条件<select id="trendCohortBs"></select></label>
+    <label>算子层类别<select id="trendKindBs"></select></label></fieldset>
+    <p class="sub trend-scope" id="bsTrendNote"></p>
+    <div class="trend-metrics">
+      <div class="metric-chart"><h4>完整周期</h4><div id="bsTrend-fullLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-full" aria-label="固定 S · 观察每 DP Batch 的变化 · 完整周期"></canvas></div></div>
+      <div class="metric-chart"><h4>TPOT（配置 Neff）</h4><div id="bsTrend-tpotLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-tpot" aria-label="固定 S · 观察每 DP Batch 的变化 · TPOT（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><h4>单物理卡吞吐（配置 Neff）</h4><div id="bsTrend-throughputLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-throughput" aria-label="固定 S · 观察每 DP Batch 的变化 · 单物理卡吞吐（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><h4>GroupMatMul 平均每层耗时</h4><div id="bsTrend-gmmLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-gmm" aria-label="固定 S · 观察每 DP Batch 的变化 · GroupMatMul 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4>Dispatch 平均每层耗时</h4><div id="bsTrend-dispatchLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-dispatch" aria-label="固定 S · 观察每 DP Batch 的变化 · Dispatch 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4>Combine 平均每层耗时</h4><div id="bsTrend-combineLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-combine" aria-label="固定 S · 观察每 DP Batch 的变化 · Combine 平均每层耗时"></canvas></div></div>
+    </div>
+  </article>
+  <div class="diagnostic-grid sensitivity-grid">
+    <article class="chart-panel" id="gmmSensitivityPanel"><h3>GroupMatMul 随 TopK 变化</h3><p class="sub" id="gmmFixedNote"></p>
+      <div class="gmm-type-grid">
+        <div><h4>主模型 HCA</h4><div class="charts"><canvas id="gmmSensitivity-HCA"></canvas></div></div>
+        <div><h4>主模型 CSA</h4><div class="charts"><canvas id="gmmSensitivity-CSA"></canvas></div></div>
+        <div><h4>草稿 SWA</h4><div class="charts"><canvas id="gmmSensitivity-SWA"></canvas></div></div>
+      </div>
+      <div id="gmmSensitivityValues" class="scroll"></div>
+    </article>
+    <article class="chart-panel"><h3>通信方法对全层周期的影响</h3><p class="sub" id="scenarioFixedNote"></p><div id="scenarioLegend" class="legend"></div><div class="charts"><canvas id="scenarioChart"></canvas></div></article>
+  </div>
+  <details><summary>平均每层算子对照与 Duration 明细</summary>
+    <h3>当前基线 · 三个通信 case 的平均每层算子变化</h3><button id="exportScenarios">导出三个 case 平均每层对照 CSV</button>
+    <div class="scroll"><table><thead><tr><th>Dispatch / Combine 方法</th><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="scenarioRows"></tbody></table></div>
+    <h3>各基线 · 当前方法的平均每层算子变化</h3>
+    <div class="scroll"><table><thead><tr><th>基线</th><th>源 Rank</th><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="caseRows"></tbody></table></div>
+    <h3>各基线 Duration 与目标运行指标</h3>
+    <div class="scroll"><table><thead><tr><th>基线</th><th>源 Rank</th><th>源主层+草稿层</th><th>源减层实测 Duration ms</th><th>目标主层+草稿层</th><th>目标全层估计 Duration ms</th><th>目标 TPOT</th><th>目标单卡 token/s</th></tr></thead><tbody id="durationRows"></tbody></table></div>
+  </details>
+  <details id="closureDetails"><summary>周期闭合与路由算子累计</summary><div class="diagnostic-grid"><article class="chart-panel"><h3>周期的五项构成</h3><div class="charts"><canvas id="composition"></canvas></div><div id="compositionLegend" class="legend"></div></article><article class="chart-panel"><h3>路由算子累计耗时</h3><div class="charts"><canvas id="operatorsChart"></canvas></div><div id="operatorsLegend" class="legend"></div></article></div></details>
+</section>
+<!--__REPORT_SECTION__-->
+<section id="overview"><div class="card"><div class="heading"><h2>实测结果汇总</h2><button id="exportProfiling">导出筛选后 CSV</button></div><div class="controls"><label>耗时指标<select id="metric"><option value="mean_cycle_ms">完整本地周期均值</option><option value="p50_cycle_ms">完整本地周期 P50</option><option value="p95_cycle_ms">完整本地周期 P95</option><option value="mean_main_chain_ms">主模型层链 均值</option><option value="mean_draft_chain_ms">草稿层链 均值</option><option value="mean_adjacent_main_hc_interval_ms">相邻主0 HC 起点间隔均值</option></select></label><label>API server count<select id="api"><option value="all">全部</option><option>2</option><option>4</option></select></label></div><div class="notice">按各 case 配置的 trim_rounds 保留本地 HC 周期，逐样本等权汇总。主/草稿指标为 HC 层链跨度。各 Rank 保持独立的本地周期身份。</div><div id="profilingLegend" class="legend"></div><div class="charts" style="height:350px"><canvas id="profilingChart" aria-label="按S及API并发分组的profiling耗时随Batch变化"></canvas></div><p class="sub" id="metricScope"></p><div class="scroll"><table><thead><tr><th>case</th><th>每 DP BS</th><th>候选 S</th><th>API count</th><th>完整周期样本数</th><th>当前指标 ms</th><th>主层链 ms</th><th>草稿链 ms</th><th>备注</th></tr></thead><tbody id="profilingRows"></tbody></table></div><p class="sub">缺失组合与不可用指标保留空缺。比较 BS / S 时保留每组采样条件、参考 Rank、Neff 与裁剪范围。</p></div></section>
+<section id="sources"><div class="card"><h2>公式与推导条件</h2><p class="sub">各 case 的源/目标模型结构、TopK、EP、DP、物理卡和每卡参与芯片数取显式配置。层数扩展使用角色与 Attention 类别参考均值。</p><h3 style="margin-top:24px">变量定义</h3><div id="equationVariables" class="variables"></div><div id="equationCards" class="equations"></div><h3 style="margin-top:30px">推导条件与测量边界</h3><ul class="condition-list"><li>主第 0 层保留在源周期账本中，参考层均值排除该层。HCA / CSA 按 Attention 类别取样，草稿 SWA 独立取样。</li><li>新增主模型层使用相同类别的参考区间，层间衔接与主草稿切换、尾部成本采用源条件的稳定性假设。</li><li>GroupMatMul 采用等效率的 TopK 比例缩放。隐藏维度、中间维度、量化和本地专家配置沿用源条件。</li><li>目标路由、padding、图容量、上下文及网络竞争的变化保留为外推条件。节点内样本仅支持原 EP 下的通信份额估计，跨节点扩展需要有远端份额的源样本。</li><li>同为 8 层的参数增量按源各类别层数加权，主第 0 层增量以其类别参考近似。</li><li>TPOT 和吞吐采用配置 Neff。S 表示草稿候选 token 数，TopK 表示每 token 激活专家数。</li></ul><details><summary>数据来源与复核记录</summary><div id="sourceInfo"></div><div id="coverageInfo"></div></details></div></section>
+<footer>本页面包含所需数据与绘图代码，可离线打开。图表支持悬停查看数值，表格与 CSV 提供精确对照。</footer>
+</main>
+<script>/*__SCRIPT__*/</script>
+</html>

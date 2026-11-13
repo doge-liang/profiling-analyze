@@ -17,6 +17,7 @@ ATTACHMENTS = (
     'reproducibility.json', 'reproduction_validation.json', 'metadata_duplication.json',
     'run_parameters.md', 'hardware_specifications.json', 'hardware_update_validation.json',
     'mfu_estimates.json', 'mfu_validation.json',
+    'pmu_methodology.json', 'pmu_validation.json',
 )
 
 
@@ -175,8 +176,8 @@ def export_reports(inputs, output, *, mode='share'):
     if mode not in ('share', 'full'):
         raise ValueError('Export mode must be share or full')
     output = Path(output).absolute()
-    if output.suffix.lower() != '.zip' or not re.search(r'(^|[_-])profiling([_-]|$)', output.stem.lower()):
-        raise ValueError('Export filename must include a profiling component and end with .zip')
+    if output.suffix.lower() != '.zip':
+        raise ValueError('Export filename must end with .zip')
     validation_path = output.with_suffix('.validation.json')
     if output.exists() or validation_path.exists():
         raise ValueError('Export output already exists; choose a fresh ZIP filename')
@@ -195,7 +196,7 @@ def export_reports(inputs, output, *, mode='share'):
     files = []
     for index, (root, entry) in enumerate(reports, 1):
         selected, title, rank_count = _collect(root, entry, mode)
-        name = entry.name if re.search(r'(^|[_-])profiling([_-]|$)', entry.stem.lower()) else 'profiling_report.html'
+        name = entry.name if entry.name != 'workload_report.html' else 'profiling_report.html'
         entries.append(dict(index=index, title=title, entry=name, rank_count=rank_count))
         for path in selected:
             archive_name = path.relative_to(root).as_posix()

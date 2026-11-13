@@ -8,6 +8,21 @@ from tests.support import scratch_directory
 
 
 class ReportPresentationTests(unittest.TestCase):
+    def test_report_names_follow_declared_profiling_archive(self):
+        stem='10t_e224_dp16_ep16_bs4_s7_api1_decode_1101'
+        for case in (dict(profiling_archive='D:/inputs/'+stem+'.tar.gz'),dict(name=stem)):
+            named=build_presentation(dict(case=case),[])
+            self.assertEqual(named['filename'],stem+'.html')
+            self.assertEqual(named['zip_filename'],stem+'.zip')
+
+    def test_shortened_archive_and_fallback_keep_speculative_steps(self):
+        stem='large-model-'*12+'_e224_dp16_ep16_bs4_s7_api1_decode_1101'
+        named=build_presentation(dict(case=dict(profiling_archive=stem+'.tar.gz')),[])
+        self.assertLessEqual(len(named['filename']),64)
+        self.assertIn('_s7_',named['filename'])
+        fallback=build_presentation(dict(speculation=dict(enabled=True,num_speculative_tokens=9)),[])
+        self.assertIn('_S9_',fallback['filename'])
+
     def metadata(self, root, group, rank, start, end):
         directory = root/group/('rank-'+str(rank))
         host = directory/'PROF_example/host'
@@ -73,6 +88,7 @@ class ReportPresentationTests(unittest.TestCase):
             self.assertFalse(any(c in named['filename'] for c in '<>:"/\\|?*'))
             self.assertEqual((root/named['filename']).read_text(encoding='utf-8'), page)
             self.assertNotIn('__REPORT_PRESENTATION__', (root/'assets/report.js').read_text(encoding='utf-8'))
+            self.assertIn('data-series="operator-share"', (root/'assets/report.js').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

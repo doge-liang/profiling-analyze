@@ -21,6 +21,18 @@ def _fresh_output(source, output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Analyze the supported Ascend export locally (timestamps/durations: us).")
     commands = parser.add_subparsers(dest="command", required=True)
+    extrapolate = commands.add_parser('ep-extrapolate', help='Parse native kernel CSV cases with the archived engine and build the interactive extrapolation report')
+    extrapolate.add_argument('--cases', type=Path, required=True, help='Archived parser schema_version=2 cases JSON')
+    extrapolate.add_argument('--engine-root', type=Path, required=True, help='Local ascend-ep-extrapolator checkout')
+    extrapolate.add_argument('--output', type=Path, required=True, help='New separate output tree')
+    extrapolate.add_argument('--workers', type=int, default=1)
+    extrapolate.add_argument('--parallel', choices=('case','rank'), default='case')
+    extrapolate.add_argument('--comm-reference', type=Path)
+    extrapolate.add_argument('--title')
+    ep_report = commands.add_parser('ep-report', help='Render an existing native model_architecture_report.json without parsing profiling again')
+    ep_report.add_argument('--input', type=Path, required=True)
+    ep_report.add_argument('--output', type=Path, required=True)
+    ep_report.add_argument('--title')
     inv = commands.add_parser('inventory', help='Lightweight discovery; does not validate complete traces')
     inv.add_argument('--profile','--root',dest='profile',type=Path,required=True)
     inv.add_argument('--output',type=Path,help='New output directory; omit to print JSON')
@@ -101,6 +113,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     events = None
     try:
+        if args.command == 'ep-extrapolate':
+            from .extrapolation_report import run_cases
+            result = run_cases(args.cases,args.engine_root,args.output,args.workers,args.parallel,args.comm_reference,args.title)
+            print(json.dumps(result,ensure_ascii=True))
+            return 0
+        if args.command == 'ep-report':
+            from .extrapolation_report import render_report
+            result = render_report(args.input,args.output,args.title)
+            print(json.dumps(result,ensure_ascii=True))
+            return 0
         if args.command == 'estimate-mfu':
             from .mfu_estimates import augment_report
             result = augment_report(args.input, args.runtime_root, args.runtime_script)

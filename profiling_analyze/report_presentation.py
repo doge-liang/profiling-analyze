@@ -52,9 +52,38 @@ def capture_sessions(ranks):
     return sessions, issues
 
 
-def _safe_component(value):
+def _safe_component(value, limit=100):
     value = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '-', str(value))
-    return re.sub(r'\s+', '-', value).strip(' .-_')[:100]
+    return re.sub(r'\s+', '-', value).strip(' .-_')[:limit]
+
+
+def report_stem(value):
+    """Keep short source names intact and retain parameter tags when shortening."""
+    raw = str(value)
+    stem = _safe_component(raw, limit=None)
+    if len(stem) <= 59:
+        return stem
+    tags = [part for part in stem.split('_') if re.fullmatch(
+        r'(?:e|dp|ep|bs|s|api)\d+(?:[-+]\d+)*|decode|prefill|\d{4,14}|ext', part, re.I)]
+    suffix = '_'.join(tags)
+    digest = hashlib.sha256(raw.encode('utf-8')).hexdigest()[:6]
+    budget = 59 - len(suffix) - len(digest) - 2
+    if budget > 0:
+        return stem[:budget].rstrip('_-') + '_' + suffix + '_' + digest
+    return stem[:52].rstrip('_-') + '_' + digest
+
+
+def archive_report_stem(conditions):
+    """Use declared archive identity for naming, without inferring configuration."""
+    case = conditions.get('case', {})
+    source = case.get('profiling_archive') or case.get('source_archive')
+    if not source and re.search(r'_bs\d+_s\d+_', str(case.get('name', '')), re.I):
+        source = case['name']
+    if not source:
+        return None
+    name = str(source).replace('\\', '/').rsplit('/', 1)[-1]
+    name = re.sub(r'\.(?:tar\.gz|tar\.bz2|tar\.xz|tgz|zip|tar|rar|7z)$', '', name, flags=re.I)
+    return report_stem(name)
 
 
 def build_presentation(conditions, ranks, sessions=(), issues=()):
@@ -65,6 +94,9 @@ def build_presentation(conditions, ranks, sessions=(), issues=()):
     if model:
         model = {'deepseek_v4': 'DeepSeek V4'}.get(model, model)
     workload = conditions.get('workload', {})
+    speculation = conditions.get('speculation', {})
+    steps = speculation.get('num_speculative_tokens') if speculation.get('enabled') is not False else None
+    step_tag = 'S'+str(steps) if steps is not None else None
     raw_phase = conditions.get('case', {}).get('phase') or workload.get('phase')
     phase = {'prefill': 'prefill', 'decode': 'decode', 'prefill/decode': 'prefill-decode',
              'prefill-decode': 'prefill-decode', 'mixed': 'prefill-decode'}.get(str(raw_phase).strip().lower(), 'phase-unknown')
@@ -88,7 +120,7 @@ def build_presentation(conditions, ranks, sessions=(), issues=()):
     # Windows-safe names; use the same timestamp precision as the page heading.
     stamps = list(dict.fromkeys(stamps))
     title_parts = [model or '模型未确认', phase_title, batch_title, hardware or '硬件未确认', 'Profiling '+time_title]
-    file_parts = [model or 'model-unknown', phase, batch_tag, hardware or 'hardware-unknown', 'profiling',
+    file_parts = [model or 'model-unknown', phase, batch_tag, step_tag, hardware or 'hardware-unknown', 'profiling',
                   '_'.join(stamps) if stamps else 'capture-time-unavailable']
     filename = '_'.join(_safe_component(p) for p in file_parts if p)
     # Short file components avoid repeated long paths in Windows Downloads and
@@ -103,10 +135,14 @@ def build_presentation(conditions, ranks, sessions=(), issues=()):
         short_batch = _safe_component('BS'+str(batch)) if batch is not None else 'BS-unk'
         compact_time = datetime.fromisoformat(starts[0]).strftime('%y%m%d%H%M%S') if starts else 'time-unknown'
         compact = [short_model[:8].rstrip('-'), {'prefill':'pre','decode':'dec','prefill-decode':'mix'}.get(phase,'unk'),
-                   short_batch[:7], short_hardware[:6].rstrip('-'), 'profiling', compact_time]
+                   short_batch[:7], *([step_tag] if step_tag else []), short_hardware[:6].rstrip('-'), 'profiling', compact_time]
         if len(short_model)>8 or len(short_hardware)>6 or len(short_batch)>7 or len(starts)>1:
             compact.append(hashlib.sha256(filename.encode()).hexdigest()[:6])
         filename = '_'.join(compact)
+    source_stem = archive_report_stem(conditions)
+    if source_stem:
+        filename = source_stem
+    filename = report_stem(filename)
     return dict(schema_version=1, generated_by='profiling_analyze.report_presentation',
         title=' · '.join(str(p) for p in title_parts if p),
         filename=filename+'.html', zip_filename=filename+'.zip', phase=phase,

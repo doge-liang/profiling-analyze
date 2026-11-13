@@ -1,0 +1,17 @@
+<section id="analysisReport">
+ <div class="card report-intro">
+  <div class="heading"><h2>实测、层与阶段分析</h2><button id="exportReport">导出当前分析明细</button></div>
+  <div class="controls">
+   <label>分析主题<select id="reportTopic"></select></label>
+   <label>采样组合<select id="reportCase"></select></label>
+   <label>观测 Rank<select id="reportRank"><option value="all">全部 Rank</option></select></label>
+   <label>估算方法<select id="reportMethod"><option value="all">全部方法</option><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="method3">沿用实测耗时</option></select></label>
+   <label>查找阶段或算子<input id="reportSearch" type="search" placeholder="SWA、metadata、Dispatch…" style="width:240px"></label>
+  </div>
+  <p id="reportScope" class="sub"></p>
+  <div id="reportTopicSummary" class="report-summary"></div>
+ </div>
+ <div class="report-pagination"><button id="reportPrevious">上一组分析</button><span id="reportPageStatus" aria-live="polite"></span><button id="reportNext">下一组分析</button><button id="clearReportFocus" hidden>返回主题分析</button></div>
+ <div id="reportBlocks" aria-live="polite"></div>
+</section>
+<dialog id="valueDialog"><div class="heading"><h3 id="valueTitle"></h3><button id="closeValue">关闭</button></div><div id="valueContent"></div><p id="valueContext" class="sub"></p></dialog>

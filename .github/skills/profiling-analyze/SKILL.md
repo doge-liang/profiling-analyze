@@ -1,8 +1,8 @@
 ---
 name: profiling-analyze
-description: '分析 Ascend profiling 导出，结合模型结构、并行与通信配置解释 NPU tracing，生成可复现的本地性能报告。'
+description: '分析 Ascend profiling 导出与 NPU tracing，生成本地性能报告，并基于减层实测进行 TopK、EP、层数外推及跨 profiling 对照。'
 metadata:
-  version: '1.4.0'
+  version: '1.5.9'
   argument-hint: '提供 profiling 数据路径、采集工具和分析目标'
 ---
 
@@ -11,6 +11,12 @@ metadata:
 使用本地分析器读取 PyTorch Ascend Profiler（`torch_npu.profiler`）导出的 trace 与 kernel 明细，并检查同次导出的 `operator_details.csv`、`api_statistic.csv`、`step_trace_time.csv`，补充 Host、API 和导出器 Free 证据。文件可用性、统计范围与 CLI 实际接入状态分别核验。
 
 分析采用“调用者确认的模型与部署配置 → 运行源码 → 算子结构/签名 → tracing 事件”关联链。Host 调用链完整时与设备证据交叉核验；调用链缺失或仅采集 NPU 时，主动检查模型结构驱动的设备边界重建，不将 Python 调用栈作为所有设备分析的前提。具体方法和当前 CLI 边界见[模型、算子与 Tracing 重建](references/model-trace-reconstruction.md)。
+
+## 减层外推与跨 Profiling 专题
+
+需要将减层采样外推到全层、调整 TopK / EP / 节点数，或对照多个 BS / 投机参数时，读取[减层外推工作流](references/ep-extrapolation.md)。`ep-extrapolate` 调用已核验的归档解析器，从原始 kernel CSV 生成原生 JSON 和交互报告；`ep-report` 直接重绘该 JSON。报告支持独立选择 GroupMatMul 方法，以及“方法一 · 跨节点份额外推”“方法二 · 历史通信比值外推”“沿用实测耗时”三个 D/C 场景。
+
+专题报告按实测、层与算子、周期与阶段、外推、通信参考、条件及来源组织完整明细，使用固定目录和 KaTeX。该专题采用独立布局；下文四章结构适用于设备结构 / 工作负载报告。已有测试条件沿用当前会话与 manifest，仅补齐当前计算必需且尚无依据的字段。维护 skill 或仅重绘已有结果时，直接执行对应维护任务。
 
 ## 正式报告流程
 
@@ -31,7 +37,7 @@ MFU 优先使用可核验的公式估算：结合算子 Shape/Dtype、语义、�
 
 仅查询 trace、阅读或导出已有报告、修改报告文案/布局或维护本 Skill 时，不启动整套配置收集。沿用同一 case 已核实的配置；用户更改条件或要求重新分析时，检查受影响字段。
 
-网页标题保留完整的“模型＋prefill/decode＋BS及范围＋硬件＋profiling 采集时间”。HTML 与 ZIP 使用同一短文件名主体，含扩展名不超过 64 字符；超长时用模型/硬件简称、`pre/dec/mix` 和 `YYMMDDHHMMSS`，例如 `10T_dec_BS4_950DT_profiling_261101183117.html/.zip`。简称可由 `case.filename_model`、`hardware.filename_name` 指定，不改网页内的完整信息；截断造成歧义时附短哈希。阶段取有本次依据的 `case.phase` 或 `workload.phase`，时间取原始采集元数据，未知字段不补造。ZIP 顶层直接放报告 HTML、`assets/` 和 `data/`，不再套一层与 ZIP 同名的长目录，以降低 Windows 解压路径长度。命名与附件交付见[交付规则](references/delivery.md)，页面结构见[报告模板](assets/report-template.md)。
+网页标题保留完整模型、阶段、Batch 范围、硬件及采集时间。单组 HTML / ZIP 优先沿用源 profiling 压缩包主体，例如 `10t_e224_dp16_ep16_bs4_s7_api1_decode_1101.html/.zip`。来源使用 `case.profiling_archive` 或 `case.source_archive`，已按压缩包命名的 `case.name` 可直接复用。保留 `s7`，对应 `num_speculative_tokens`；文件名仅用于检索，分析参数继续取已核验配置。超长主体压缩前缀并保留参数标签和短哈希，使文件名含扩展名不超过64字符。缺少源包名时沿用配置命名并纳入 S。单组外推在源主体后加 `_ext`；跨采样总览包含 Batch 范围、全部 S 和源/目标 EP，并在索引中保存各源包名称。ZIP 顶层直接放命名 HTML、`assets/` 和 `data/`，每包单独解压。命名与附件交付见[交付规则](references/delivery.md)，页面结构见[报告模板](assets/report-template.md)。
 
 仅分析 NPU 时，设备报告使用默认 `--analysis-scope npu`，模板生成时移除所有 Host 展示卡片，总览标题为“NPU 阶段耗时”。调用者要求联合分析 Host/NPU 时使用 `--analysis-scope host_npu`；只展示有依据的 Host 数值，没有已测量业务阶段时不生成可见的占位处理卡片。原始 Host/API 证据继续保留在附件中。
 
@@ -39,6 +45,7 @@ MFU 优先使用可核验的公式估算：结合算子 Shape/Dtype、语义、�
 
 - **Python 执行环境**：确认已配置的 Python 3.10+ 可运行；分析器仅使用标准库，无需安装第三方 Python 包。解释器或虚拟环境不必与 Skill 同目录。
 - **分析器仓库完整性**：确认本地 `profiling-analyze` 仓库包含 `profiling_analyze` 包、`configs/` 和 `README.md`。
+- **外推归档引擎**：仅 `ep-extrapolate` 需要本地 `ascend-ep-extrapolator` checkout，通过 `--engine-root` 指定。`ep-report` 与其他既有入口使用自身所需的输入。
 
 ## 输入
 
@@ -63,6 +70,8 @@ MFU 优先使用可核验的公式估算：结合算子 Shape/Dtype、语义、�
 
 | 输入入口 | 路径及目录内容 | 适用任务 |
 | --- | --- | --- |
+| 原始减层采样：`ep-extrapolate --cases --engine-root --output` | 归档 schema 2 cases JSON、原始 kernel CSV / Rank 目录、显式源/目标模型和本地脚本根 | 源8主＋3草稿契约下的三种 D/C 场景、独立 GMM 选择、全层及跨 case 报告 |
+| 外推结果重绘：`ep-report --input --output` | 已有原生 `model_architecture_report.json` | 基于原结果生成专题 HTML，保留状态、全量明细及配置 |
 | 轻量盘点：`inventory --profile` | 单个导出目录或包含多个导出目录的父目录 | 只检查文件元信息、Trace 前缀、CSV 表头及小型采集元数据；不证明完整采集，不需要模型/硬件配置 |
 | 补充来源：`sources --profile --output` | 单个导出目录或本次采集父目录 | 完整扫描前端 trace、只读数据库和同目录原始记录，输出独立 HTML/JSON/CSV；不重算 canonical Step |
 | 紧凑摘要与候选诊断：`summary/diagnose --input` | 已有报告目录或 `report_data.json` | 摘要投影现有指标；诊断输出附证据和验证方法的候选，不自动修改原报告 |
@@ -145,7 +154,7 @@ Trace CLI 默认完整流式扫描并建立磁盘索引，缓存放在输出父�
 
 ## 证据与统计口径
 
-- 报告固定四章：“部署与测试条件”“整体耗时总览”“Rank / Step 分析”“模型层与算子分析”，顺序及内容归属遵循[报告模板](assets/report-template.md)。观测、瓶颈候选与验证建议归入总览；统计口径、数据质量、复现与验收信息作为总览展开明细，不另编主章节。第一章按[测试配置说明表](references/test-conditions.md)覆盖场景、模型、精度、硬件、软件、并行、Batch、请求负载、缓存、投机解码、执行配置与采集范围。配置、分析假设和实测分开；沿用用户已确认的 batch 测算口径。报告配置缺失先集中询问，已确认保留的缺项不阻塞其余可测分析。
+- 设备结构与工作负载报告固定四章：“部署与测试条件”“整体耗时总览”“Rank / Step 分析”“模型层与算子分析”，顺序及内容归属遵循[报告模板](assets/report-template.md)。观测、瓶颈候选与验证建议归入总览；统计口径、数据质量、复现与验收信息作为总览展开明细，不另编主章节。第一章按[测试配置说明表](references/test-conditions.md)覆盖场景、模型、精度、硬件、软件、并行、Batch、请求负载、缓存、投机解码、执行配置与采集范围。配置、分析假设和实测分开；沿用用户已确认的 batch 测算口径。报告配置缺失先集中询问，已确认保留的缺项不阻塞其余可测分析。
 
 - 报告上下文参数行使用简洁数值：Batch 必须标明作用范围，vLLM 可显示“每 DP Batch size：4（--max-num-seqs）”，同时列出全局 DP、本节点 DP 与全局 Batch size 的换算；不能将每 DP、单卡和整个集群混用。设备报告用“每个DP投机推理出的Token数”替代本节点 Batch 展示项，按每 DP Batch ×（候选数 + 1）重算并注明每轮配置上限；不当作实测接受数。`每请求每轮投机 token 数（含 bonus）` 只显示计算结果，如 `8`。详细公式、缺项处理与来源见[工作负荷报告契约](references/workload-report.md#指标与公式)。
 
@@ -164,7 +173,7 @@ Trace CLI 默认完整流式扫描并建立磁盘索引，缓存放在输出父�
 - 模型入口输入由已核验的调用链、参数用途和入口算子签名共同确定，已取得的输入逐项展示，不因缺少部分参数而保留整行 `[]`。执行 token 位置数、有效 token 数、padding 数、请求上下文长度和实际输出 token 数分列；计数规则见[入口张量提取](references/data-sources.md#模型入口张量与-token-计数)。
 - 报告自动接入已核验调用链的 Host 输入准备、输出返回及 NPU 阶段活动时间；输出等待与处理分列。任务覆盖、KV 消费张量及缺项清单的当前支持范围见[数据来源与入口输入](references/data-sources.md#自动阶段与设备覆盖核验)。未支持的模型/源码保留关联缺口，不仅凭函数或算子名称套用阶段。
 - 前端 Trace / 数据库补充证据见[原始补充来源](references/data-sources.md#前端-trace-与-profiler-数据库)。先使用已记录的调用、字段和表状态；命名调用不转成业务 token 数，原始时间域不与 NPU 强对齐。数据库主文件与 WAL 一起核验；历史报告缺少新模块时运行 `sources` 单独查看，不能声称已重新生成旧报告。
-- `report` 和 `multi-rank` 自动写入 `summary.json`。有界样例不是全量证据，完整指标与事件仍链接原报告。需要候选诊断时单独运行 `diagnose`；阈值是可配置的调查触发条件，不是通用硬件极限，也不输出已确认根因或预计加速比。当前不提供跨运行 A/B 比较。
+- `report` 和 `multi-rank` 自动写入 `summary.json`。有界样例不是全量证据，完整指标与事件仍链接原报告。需要候选诊断时单独运行 `diagnose`；阈值是可配置的调查触发条件，不是通用硬件极限，也不输出已确认根因或预计加速比。该诊断入口不提供跨运行 A/B 比较。减层外推与跨 case 专题使用上文的外推入口。
 - 原始数据、运行源码和配置只读；不在可提交样例里复制敏感路径、凭据或未脱敏数据。用户启动脚本作为本次配置依据，不因日志缺失否定它；明确冲突须指出具体参数与证据。
 
 ## 成功标准

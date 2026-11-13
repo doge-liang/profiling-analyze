@@ -2,13 +2,24 @@
 
 本地 Ascend profiling 分析工具与 Agent Skill。
 
+## 减层、TopK 与 EP 外推报告
+
+使用调用者指定的 [ascend-ep-extrapolator](https://github.com/hanyu-ux/ascend-ep-extrapolator) 本地归档脚本解析原始 kernel CSV，以其 schema 2 JSON 生成报告式交互 HTML。外推引擎通过 `--engine-root` 指定，报告实现与 KaTeX 随本工具分发。
+
+```powershell
+python -m profiling_analyze ep-extrapolate --cases D:/work/inputs/cases.json --engine-root D:/work/tools/ascend-ep-extrapolator --output D:/work/outputs/reports/ep-run --workers 1
+python -m profiling_analyze ep-report --input D:/work/outputs/reports/ep-run/native/model_architecture_report.json --output D:/work/outputs/reports/ep-redraw
+```
+
+原始分析产物写入 `ep-run/native/`，专题入口为 `ep-run/report/workload_report.html`，命令和脚本哈希写入 `analysis_provenance.json`，运行日志写入 `analysis.log`。重绘入口直接读取已有 JSON。专题支持独立的 GMM / D/C 方法、EP 组节点、主层数、TopK、目标 DP 与物理卡参数，并保留全部层、阶段、算子及来源明细。方法二按归档实现支持 EP16→EP128，缺失参考或超出范围时展示不可用原因。源8主＋3草稿的契约、配置、方法名称、比较口径和验收见[外推工作流](.github/skills/profiling-analyze/references/ep-extrapolation.md)。
+
 ## MFU 公式估算
 
 `python -m profiling_analyze estimate-mfu --input <已有设备报告目录>` 从已核验 Shape/Dtype、调用统计和耗时补充 FLOPs 与 MFU 估算，不依赖 FLOPs 计数器。可选 `--runtime-root <本次源码>`、`--runtime-script <本次启动脚本>` 支持源码匹配的 DSpark force-EPLB 配置场景。输出算子、层、模型和周期的估算及覆盖率，原数值/成员保持不变；详情见 [MFU 估算规则](.github/skills/profiling-analyze/references/mfu-estimation.md)。
 
 ## 导出可分享报告
 
-HTML 与 ZIP 使用不超过 64 字符的短文件名；完整模型、Batch 范围、硬件和采集时间保留在网页标题。可用 `case.filename_model`、`hardware.filename_name` 指定文件名简称。包内顶层直接放 HTML、`assets/`、`data/` 和附件，避免解压时重复嵌套长目录。
+单组 HTML / ZIP 优先沿用 profiling 压缩包主体，例如 `10t_e224_dp16_ep16_bs4_s7_api1_decode_1101.html/.zip`。来源可由 `case.profiling_archive` / `case.source_archive` 声明，已按源包命名的 `case.name` 可直接复用。保留 S，超长名称缩短前缀并加短哈希，含扩展名控制在64字符内。完整测试信息保留在网页标题和配置中。包内顶层直接放 HTML、`assets/`、`data/` 和附件，避免解压时重复嵌套长目录。
 
 ```powershell
 python -m profiling_analyze export --input D:/reports/case-a --output D:/deliverables/Model_decode_BS4_Ascend-950DT_profiling_20261101_183117.zip
@@ -385,7 +396,7 @@ python -m profiling_analyze multi-rank --manifest inputs.json --output D:/analys
 
 `device-report` 默认使用四章布局：部署与测试配置、推理耗时总览、Rank 与 Step 分析、模型层与算子分析。Rank 单选，Step 使用两端滑动条且各章独立筛选，默认 All 包含首周期；Target/Draft 子阶段表直接显示。模型层、真实任务时间线、完整算子签名、资源热力图和组件时间贡献共用本章筛选。MFU、纯访存耗时、通信字节与同步/异步语义缺少依据时保留缺项；通信相关任务与计算的区间重叠不证明通信完全掩盖。
 
-`device-report` 和 `device-template` 按“模型＋prefill/decode＋BS＋硬件＋profiling 采集时间”生成网页标题和 HTML 文件名，并提供同名 `zip_filename`，保留 `workload_report.html` 作为兼容入口。模型优先取 `case.model_name`，阶段取有本次依据的 `case.phase` 或 `workload.phase`，Batch 标注作用范围，硬件取 `hardware.name`。采集开始时间来自每 Rank 的 `PROF*/host/start_info.collectionDateBegin`，结束时间来自同一目录的 `end_info.collectionDateEnd`；不同输入组分别展示，不合并成跨节点同步窗口。`report_presentation.json` 保存名称及时间来源，新建报告也写入 `report_data.json.presentation`。缺失字段明确标注，不用分析运行时间代替采集时间，也不从目录名或仅凭 graph 模式推断阶段。
+`device-report` 和 `device-template` 优先沿用声明的源压缩包主体生成 HTML 文件名；缺少源名时按模型、阶段、BS、S、硬件和采集时间命名，并提供同名 `zip_filename`，保留 `workload_report.html` 作为兼容入口。模型优先取 `case.model_name`，阶段取有本次依据的 `case.phase` 或 `workload.phase`，Batch 标注作用范围，硬件取 `hardware.name`。采集开始时间来自每 Rank 的 `PROF*/host/start_info.collectionDateBegin`，结束时间来自同一目录的 `end_info.collectionDateEnd`；不同输入组分别展示，不合并成跨节点同步窗口。`report_presentation.json` 保存名称及时间来源，新建报告也写入 `report_data.json.presentation`。缺失字段明确标注，不用分析运行时间代替采集时间，也不从目录名或仅凭 graph 模式推断阶段。
 
 设备报告另行接入 `kernel_details.csv` 的访存流水线 PMU 时间：`aic_mte2_time(us)`、`aiv_mte2_time(us)`、`aic_mte3_time(us)`、`aiv_mte3_time(us)` 的有效值合计作为“访存流水线累计时间”；MTE1、Fixpipe 单列。Step、模型、层与算子明细显示来源字段和有效 Kernel 数。模型与层按含有效数据的执行样本取均值，逐字段注明样本数；缺失值不补零。访存占比的分母是含有效访存指标的 Kernel 累计执行时间，流水线并行时可超过 100%。这些 PMU 数值不进入墙钟时间分区，不伪造流水线起止位置，不计算计算与访存重叠；跨 Step 窗口边界的 Kernel 计数器不按比例截断，单独列出未计入数量。
 

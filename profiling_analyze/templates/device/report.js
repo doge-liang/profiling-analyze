@@ -73,7 +73,7 @@ function operatorChart(){
  $('contribution-sort').value=state.contributionSort;
  const host=$('operator-chart');
  if(!currentRank||!currentOps.length){host.innerHTML='<div class="empty">当前范围没有可展示的算子数据</div>';$('operator-chart-note').textContent='';return;}
- const ops=(state.chart==='contribution'?sortContributionOperators(currentOps,state.contributionSort):currentOps).slice(0,12),variants=currentRank.variants;
+ const ops=(state.chart==='contribution'?sortContributionOperators(currentOps,state.contributionSort):currentOps).slice(0,state.chart==='time'?20:12),variants=currentRank.variants;
  if(state.chart==='heat'){
   const selectedFields=[0,1,2,3];
   host.innerHTML=table(['算子',...selectedFields.map(i=>PMU_FIELDS[i]?.label||'未测量')],ops.map(o=>[
@@ -84,11 +84,15 @@ function operatorChart(){
   for(const e of host.querySelectorAll('[data-ratio]'))e.parentElement.style.backgroundColor='rgba(35,102,200,'+(.04+Math.min(1,+e.dataset.ratio)*.34)+')';
   $('operator-chart-note').textContent='每个算子签名按对应 AIC/AIV 总周期数加权汇总活动占比。分子由已导出的比例重建，存在舍入误差；不同流水线分别统计，缺少比例或周期数的记录不参与分子、分母。';return;
  }
- const W=Math.max(600,Math.min(1240,host.clientWidth)),L=W<850?220:320,R=105,P=W-L-R,T=27,H=state.chart==='time'?39:76;let body='';
+ const W=Math.max(600,Math.min(1240,host.clientWidth)),L=W<850?220:320,R=105,P=W-L-R,T=27,H=state.chart==='time'?28:76;let body='';
  if(state.chart==='time'){
   const max=Math.max(1,...ops.map(o=>o.total))*1.04;
   ops.forEach((o,i)=>{const y=T+i*H,v=variants[o.id];body+=`<g data-operator="${o.id}"><text class="chart-label" x="5" y="${y+15}">${esc(short(v.name,W<850?27:42))}</text><rect x="${L}" y="${y}" width="${o.total/max*P}" height="22" rx="2" fill="${v.category==='fused_communication'?C.comm:C.compute}"/><text class="amount" x="${W-5}" y="${y+16}" text-anchor="end">${ms(o.total)} ms</text><title>${esc(v.name)} · ${o.count} 次 · 平均 ${ms(o.total/o.count)} ms</title></g>`});
-  $('operator-chart-note').textContent='按完整算子签名统计，展示累计执行时间最长的 12 项。并发 Kernel 的耗时分别累加，合计不代表实际经过的时间。';
+  const total=sum(currentOps.map(o=>o.total));
+  const points=ops.map((o,i)=>[L+(total?o.total/total:0)*P,T+i*H+11]);
+  body+=`<polyline data-series="operator-share" points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#15803d" stroke-width="2"/>`;
+  ops.forEach((o,i)=>{const [x,y]=points[i],share=total?o.total/total:0;body+=`<circle cx="${x}" cy="${y}" r="2.5" fill="#15803d"><title>实测算子占比 ${(share*100).toFixed(2)}% · 分母为当前范围全部算子累计耗时</title></circle><text x="${W-5}" y="${T+i*H+27}" text-anchor="end" style="fill:#15803d">${(share*100).toFixed(2)}%</text>`;});
+  $('operator-chart-note').textContent='按完整算子签名统计，展示累计执行时间最长的 Top 20。绿色折线为单算子耗时占当前范围全部算子累计时间的比例，横向百分比范围为0–100%。并发 Kernel 分别累计，合计与墙钟区间分别计量。';
  }else{
   const totals=contributionTotals(currentOps),selected=CONTRIBUTION_DIMENSIONS.find(d=>d.key===state.contributionSort);
   if(!currentOps.some(o=>contributionValue(o,selected.key)!=null)){host.innerHTML='<div class="empty">当前范围没有 '+esc(selected.label)+' 的有效资源指标</div>';$('operator-chart-note').textContent='请选择其他排序维度。';return;}

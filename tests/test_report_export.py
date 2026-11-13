@@ -28,12 +28,27 @@ def fixture(root, name='report', batch=4):
     (report/'data/rank-0.js').write_text('window.registerReportRank("0",{"value":42});')
     (report/'notes.json').write_text('{"kept": true}')
     (report/'report_validation.json').write_text('{"checks_pass": true}')
+    (report/'pmu_methodology.json').write_text('{"schema_version":"pipeline-pmu/2"}')
     (report/'report_data.json').write_text('{"large_raw_snapshot": true}')
     (report/'ranks/0/events.csv').write_text('id,time\n0,123\n')
     return report
 
 
 class ReportExportTests(unittest.TestCase):
+    def test_archive_aligned_names_are_preserved_without_profiling_token(self):
+        with scratch_directory() as folder:
+            root=Path(folder);report=fixture(root)
+            stem='10t_e224_dp16_ep16_bs4_s7_api1_decode_1101'
+            named=report/(stem+'.html')
+            named.write_text((report/'workload_report.html').read_text(encoding='utf-8'),encoding='utf-8')
+            (report/'report_presentation.json').write_text(json.dumps(dict(filename=named.name)))
+            with contextlib.redirect_stdout(io.StringIO()):
+                result=export_reports([report],root/(stem+'.zip'))
+            self.assertEqual(result['reports'][0]['entry'],named.name)
+            with zipfile.ZipFile(root/(stem+'.zip')) as archive:
+                self.assertIn(named.name,archive.namelist())
+                self.assertNotIn('profiling_report.html',archive.namelist())
+
     def test_each_report_has_its_own_zip_and_opens_directly(self):
         with scratch_directory() as folder:
             root=Path(folder);a=fixture(root,'one/report',4);b=fixture(root,'two/report',8)
@@ -53,6 +68,7 @@ class ReportExportTests(unittest.TestCase):
                     self.assertIn('直接打开 profiling_report.html',z.read(prefix+'打开说明.txt').decode('utf-8-sig'))
                     self.assertIn(prefix+'assets/fonts/font.woff2',names)
                     self.assertIn(prefix+'data/rank-0.js',names)
+                    self.assertIn(prefix+'pmu_methodology.json',names)
                     self.assertEqual(z.read(prefix+'notes.json'),(source/'notes.json').read_bytes())
                     self.assertNotIn(prefix+'report_data.json',names)
                     self.assertNotIn(prefix+'ranks/0/events.csv',names)

@@ -46,6 +46,21 @@ def sample_report():
 
 
 class ExtrapolationReportTests(unittest.TestCase):
+    def test_nested_pmu_evidence_keeps_ownership_and_json_location(self):
+        document=sample_report()
+        layer=document['cases'][0]['measurements'][0]['rounds'][0]['layers'][0]
+        layer['kernels']=[dict(name='SyntheticMatMul',pmu={'a/b~c':{'value':.25}})]
+        layer['operator_breakdown']=dict(rows=[dict(kind='operator',label='SyntheticCollective',members=[dict(row_index=2)])])
+        _,content=semantic_snapshot(document)
+        location='/cases/0/measurements/0/rounds/0/layers/0/kernels/0/pmu/a~1b~0c'
+        block=next(block for block in content['blocks'] if block['source_path']==location)
+        self.assertEqual(block['topic'],7)
+        self.assertEqual(block['context'],dict(role='main',layer=0,round_id='synthetic-0',operator='SyntheticMatMul'))
+        self.assertEqual(block['rank'],'dp0')
+        member=next(block for block in content['blocks'] if block['source_path'].endswith('/operator_breakdown/rows/0/members'))
+        self.assertEqual(member['context']['operator'],'SyntheticCollective')
+        self.assertTrue(any(block['topic']==4 for block in content['blocks']))
+
     def test_current_archive_scope_detects_deleted_source_despite_cached_csv(self):
         with scratch_directory() as folder:
             root=Path(folder);source=root/'source';source.mkdir()
@@ -85,6 +100,8 @@ class ExtrapolationReportTests(unittest.TestCase):
         self.assertEqual(named['zip_filename'],Path(named['filename']).with_suffix('.zip').name)
         for case in document['cases']:case['config']['api_server_count']=2
         self.assertIn('_api2_',extrapolation_presentation(document)['filename'])
+        for case in document['cases']:case['config']['acceptance']=.55
+        self.assertIn('_accrate0.55_',extrapolation_presentation(document)['filename'])
 
     def test_normalization_preserves_physical_cards_and_source_partition(self):
         report=sample_report()
@@ -159,6 +176,9 @@ class ExtrapolationReportTests(unittest.TestCase):
             self.assertIn('id="sTrend-fullLegend"',page)
             self.assertIn('id="trendKindS"',page)
             self.assertIn('id="operatorViewHelp"',page)
+            self.assertIn('data-value="operator-share"',page)
+            self.assertNotIn('data-series="operator-share"',page)
+            self.assertNotIn('class="share-axis"',page)
             self.assertIn('先累计每个参考层中该算子的多次调用耗时，再对参考层和保留周期求平均',page)
             self.assertIn('data-y-title',page)
             self.assertIn('纵轴 · ',page)

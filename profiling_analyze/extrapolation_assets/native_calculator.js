@@ -64,6 +64,7 @@ function estimate(c,p){
  const full=mainWall+mainGap+draftWall+m.draft_gap+m.residual;
  if(!Number.isFinite(full)||full<=0){reason='目标周期超出有效的有限正值范围。';invalidStructure=true;}
  if(reason){
+  for(const t of Object.values(types)){t.wall=null;t.change=null;}
   for(const t of Object.values(types))for(const op of Object.keys(t.target))if(invalidStructure||(invalidCommunication&&op!=='gmm'))t.target[op]=null;
   for(const op of Object.keys(totals)){
    const sum=rows=>rows.some(t=>t.target[op]===null)?null:rows.reduce((value,t)=>value+t.target[op]*t.count,0);
@@ -154,7 +155,7 @@ function initializeCalculator(){
  $('api').replaceChildren();for(const value of ['all',...[...new Set(DATA.batch.cases.map(c=>String(c.api_server_count)))]] ) {const option=document.createElement('option');option.value=value;option.textContent=value==='all'?'全部':value==='null'?'未声明':value;$('api').append(option);}
  const exportRows=all=>{
   const p=inputs(),rows=[['case','源Rank','GMM方法','Dispatch/Combine方法','层类别','算子','实测平均ms/层','估计平均ms/层','增加ms/层','平均每层增加%','主TopK','草稿TopK','节点','源主层数','目标主层数','源减层Duration ms/周期','目标全层Duration ms/周期','不可用原因']];
-  for(const c of DATA.cases)for(const method of all?['method1','method2','measured']:[p.dcMethod]){
+  for(const c of all?[currentCase()]:DATA.cases)for(const method of all?['method1','method2','measured']:[p.dcMethod]){
    const r=estimate(c,{...p,dcMethod:method});
    for(const row of layerOperatorComparisons(c,r))rows.push([c.id,c.rank,p.gmmMethod,dcNames[method],row.role,row.operator,row.source,row.target,row.increase,row.percent,p.k,p.dk,p.nodes,c.params.source_layers,p.depth,r.base,r.full,r.reason]);
   }

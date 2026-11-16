@@ -2,7 +2,7 @@
 name: profiling-analyze
 description: '分析 Ascend profiling 导出与 NPU tracing，生成本地性能报告，并基于减层实测进行 TopK、EP、层数外推及跨 profiling 对照。'
 metadata:
-  version: '1.5.9'
+  version: '1.5.10'
   argument-hint: '提供 profiling 数据路径、采集工具和分析目标'
 ---
 

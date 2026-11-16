@@ -138,6 +138,8 @@ def normalize_cases(document):
 
 def topic_for(path):
     text='.'.join(path)
+    if {'example', 'members', 'pmu', 'metrics', 'field_info', 'records'}.intersection(path):
+        return 7
     if any(x in text for x in ('config','source_model','target_model')):
         return 6
     if 'communication_reference' in text or 'comm_model' in text:
@@ -173,7 +175,7 @@ def semantic_snapshot(document):
             return [column,str(value),'n',0]
         return [column,json.dumps(value,ensure_ascii=False) if isinstance(value,list) else str(value),'inlineStr',0]
 
-    def add_table(path,context,records,headers):
+    def add_table(path,context,records,headers,source_path):
         nonlocal field_count
         if not records or not headers:
             return
@@ -194,40 +196,56 @@ def semantic_snapshot(document):
         priority=0 if path[-2:]==['source','aggregate'] else 1 if path[-2:]==['source','per_rank'] else 5
         blocks.append(dict(id='native-'+str(len(blocks)),sheet=topic,topic=topic,kind='table',priority=priority,
             title=title,case=context.get('case'),rank=context.get('rank'),method=context.get('method'),
+            context={key:context[key] for key in ('role','attention','layer','round_id','operator') if key in context},
+            source_path='/'+'/'.join(str(part).replace('~','~0').replace('/','~1') for part in source_path) if source_path else '',
             headers=labels,rows=numbers,notes=[],charts=[]))
 
-    def visit(value,path,context):
+    def visit(value,path,context,source_path):
         if isinstance(value,dict):
             context=dict(context)
             if isinstance(value.get('rank'),str):
                 context['rank']=value['rank']
             if value.get('id') in ('method1','method2','method3'):
                 context['method']=value['id']
+            for key in ('role','attention','layer','round_id'):
+                if value.get(key) is not None and scalar(value[key]):
+                    context[key]=value[key]
+            if 'kernels' in path and isinstance(value.get('name'),str):
+                context['operator']=value['name']
+            if value.get('kind')=='operator' and isinstance(value.get('label'),str):
+                context['operator']=value['label']
             facts=[{'字段':key,'值':entry} for key,entry in value.items() if scalar(entry)]
-            add_table(path,context,facts,['字段','值'])
+            add_table(path,context,facts,['字段','值'],source_path)
             for key,entry in value.items():
                 if not scalar(entry):
-                    visit(entry,path+[key],context)
+                    visit(entry,path+[key],context,source_path+(key,))
         elif isinstance(value,list):
             if value and all(isinstance(v,dict) for v in value):
                 fields=list(dict.fromkeys(key for record in value for key,v in record.items() if scalar(v)))
-                add_table(path,context,[{key:record.get(key) for key in fields} for record in value],fields)
+                add_table(path,context,[{key:record.get(key) for key in fields} for record in value],fields,source_path)
                 for index,record in enumerate(value):
                     child_context=dict(context)
                     if record.get('rank') is not None:
                         child_context['rank']=str(record['rank'])
                     if record.get('id') in ('method1','method2','method3'):
                         child_context['method']=record['id']
+                    for key in ('role','attention','layer','round_id'):
+                        if record.get(key) is not None and scalar(record[key]):
+                            child_context[key]=record[key]
+                    if 'kernels' in path and isinstance(record.get('name'),str):
+                        child_context['operator']=record['name']
+                    if record.get('kind')=='operator' and isinstance(record.get('label'),str):
+                        child_context['operator']=record['label']
                     for key,entry in record.items():
                         if not scalar(entry):
-                            visit(entry,path+[key],child_context)
+                            visit(entry,path+[key],child_context,source_path+(index,key))
             else:
                 for index,record in enumerate(value):
-                    visit({'条目':index,'内容':record},path,context)
+                    visit({'条目':index,'内容':record},path,context,source_path+(index,))
 
-    for case in document['cases']:
-        visit(case,[],{'case':case['name']})
-    visit({k:v for k,v in document.items() if k!='cases'},[],{})
+    for index,case in enumerate(document['cases']):
+        visit(case,[],{'case':case['name']},('cases',index))
+    visit({k:v for k,v in document.items() if k!='cases'},[],{},())
     for sheet in sheets:
         payload=dict(rows=sheet['rows'],links={},merges=[])
         sheet['packed']=base64.b64encode(gzip.compress(json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode(),mtime=0)).decode()
@@ -316,10 +334,16 @@ def extrapolation_presentation(document):
         target_eps=sorted({case['config']['target_ep'] for case in cases})
         api_values=[case['config'].get('api_server_count') for case in cases]
         api_tag='_api'+'-'.join(map(str,sorted(set(api_values)))) if all(type(value) is int and value>0 for value in api_values) else ''
+        acceptance_tag=''
+        acceptance_rates={case['config'].get('acceptance') for case in cases}
+        if len(acceptance_rates)==1:
+            rate=next(iter(acceptance_rates))
+            if type(rate) in (int,float) and math.isfinite(rate):
+                acceptance_tag='_accrate'+format(rate,'g')
         models={re.split(r'_e\d+_', name, maxsplit=1, flags=re.I)[0] for name in archives}
         model=next(iter(models)) if len(models)==1 else 'model'
         batch_tag=str(batches[0]) if len(batches)==1 else str(batches[0])+'-'+str(batches[-1])
-        stem=report_stem(model+'_bs'+batch_tag+'_s'+'-'.join(map(str,steps))+api_tag+
+        stem=report_stem(model+'_bs'+batch_tag+'_s'+'-'.join(map(str,steps))+api_tag+acceptance_tag+
             '_ep'+'-'.join(map(str,source_eps))+'-'+ '-'.join(map(str,target_eps))+'_ext')
     return dict(filename=stem+'.html',zip_filename=stem+'.zip',source_archives=archives,
         naming_basis='source archive identity and explicit batch/speculation/EP configuration')

@@ -1,19 +1,19 @@
 const sheetCache=new Map();
 const topicSummaries=[
- '两种方法的全层周期、TPOT、单卡吞吐及 BS / 投机步长对照。各组保留配置 Neff 和源所选 Rank。',
+ '查看归档时三种通信场景的全层周期、TPOT 和单卡吞吐。各组使用对应配置 Neff 和所选源 Rank。',
  '观察源 8 主层与 3 草稿层的完整周期与层链构成。TPOT 与吞吐按配置有效输出数换算。',
  '按主模型 HCA / CSA、草稿 SWA 分别查看层区间与算子成本，并展开逐层分布和 SWA 内部阶段。',
  '沿主模型、主→草稿、草稿→下一主的顺序查看设备跨度、任务覆盖、Host 提交与队列等待。父子阶段成本按归属查看。',
- '在相同源 Rank 和层类别上对照两种方法的算子增量、层链、周期及阶段明细。此处为归档估算结果。',
+ '在相同源 Rank 和层类别上对照三种通信场景的算子增量、层链、周期及阶段明细。数值取归档配置，顶部参数用于交互外推。',
  '按 Batch 比较 EP32 / EP64 / EP128 的 send、return、total 历史通信参考。参考单位标为 unknown，估算采用比值。',
  '核对部署规模、投机配置、有效输出数、附加通信开销及外推条件。完整推导见“公式与推导条件”。',
- '查阅各采样组合的状态、Rank 选择规则、测量边界、版本及原始文件校验记录。'
+ '查阅采样状态、Rank 选择、测量边界、版本、文件校验及原始 PMU 证据。记录卡片附有对应的 JSON 位置。'
 ];
 const fieldNames={
  bs:'每 DP Batch',draft_tokens:'投机候选数 S',effective_tokens_per_round:'每轮有效新 token 数',
- base_ep:'源 EP',target_ep:'目标 EP',source_dp:'源 DP',target_dp:'目标 DP',source_devices:'源物理卡数',target_devices:'目标物理卡数',ranks_per_node:'每节点卡数',
+ base_ep:'源 EP',target_ep:'目标 EP',source_dp:'源 DP',target_dp:'目标 DP',source_devices:'源物理卡数',target_devices:'目标物理卡数',ranks_per_node:'每节点参与 Rank 数',
  source_layer_envelopes_ms:'源层区间合计 (ms)',source_internal_gap_ms:'源内部衔接合计 (ms)',residual_ms:'轮次剩余区间 (ms)',excluded_reference_layer_wall_ms:'排除参考的源层区间 (ms)',
- extra_ms_per_call:'每次 D/C 附加耗时 (ms)',renderer_version:'报告生成版本',profile_version:'分析版本',generated_at:'生成时间',
+ extra_ms_per_call:'每次 Dispatch / Combine 附加耗时 (ms)',renderer_version:'报告生成版本',profile_version:'分析版本',generated_at:'生成时间',
  main:'主模型',draft:'草稿模型',attention:'Attention 类别',rank:'Rank',warnings:'测量与估算边界',assumptions:'外推条件',
  ep32_send:'EP32 Dispatch 参考',ep32_return:'EP32 Combine 参考',ep32_total:'EP32 通信合计',
  ep64_send:'EP64 Dispatch 参考',ep64_return:'EP64 Combine 参考',ep64_total:'EP64 通信合计',
@@ -30,7 +30,7 @@ Object.assign(fieldNames,{role:'模型角色',name:'名称',status:'状态',reas
  source_ms:'源单层 (ms)',target_ms:'目标单层 (ms)',target_total_ms:'目标同类层合计 (ms)',delta_ms:'单层增量 (ms)',cycle_share:'周期占比',
  stage_key:'阶段标识',label:'阶段 / 算子',layer:'层号',round_id:'本地 HC 周期标识',start_ns:'开始时间 (ns)',end_ns:'结束时间 (ns)',
  per_device_tokens_s:'单物理卡 token/s',global_tokens_s:'系统 token/s',tpot_ms:'TPOT (ms/token)',
- selected_rank:'所选源 Rank',source_rank:'源 Rank',extra_ms_per_call:'每次 D/C 附加耗时 (ms)',
+ selected_rank:'所选源 Rank',source_rank:'源 Rank',extra_ms_per_call:'每次 Dispatch / Combine 附加耗时 (ms)',
  hidden_size:'隐藏维度',num_experts_per_tok:'TopK',n_routed_experts:'路由专家数',moe_intermediate_size:'MoE 中间维度',
  num_hidden_layers:'模型层数',compress_ratios:'Attention 配置序列',traffic_scope:'通信份额范围',trim_rounds:'首尾裁剪轮数',
  source_devices:'源物理卡数',target_devices:'目标物理卡数',source_chips_per_card:'源每卡参与芯片数',target_chips_per_card:'目标每卡参与芯片数'});
@@ -95,7 +95,7 @@ async function selectedReportBlocks(){
  const selected=[];
  for(const block of candidates){
   const data=await sheetData(block.sheet);
-  const headingMatch=(block.title+' '+block.headers.map(h=>h[1]).join(' ')).toLowerCase().includes(search);
+  const headingMatch=(block.title+' '+Object.values(block.context||{}).join(' ')+' '+(block.source_path||'')+' '+block.headers.map(h=>h[1]).join(' ')).toLowerCase().includes(search);
   const rows=block.rows.filter(row=>{const cells=rowValues(data,row);return recordMatches(block,cells)&&(!search||headingMatch||cells.some(c=>String(c[1]).toLowerCase().includes(search)));});
   if(rows.length)selected.push({block,data,rows});
  }
@@ -164,6 +164,10 @@ function reportCard(selection){
  const heading=element('div',undefined,'heading');heading.append(element('h3',methodDisplayText(block.title)));
  const context=[block.case,block.rank,block.method?dcNames[block.method]:null].filter(Boolean).join(' · ');
  if(context)heading.append(element('span',context,'report-context'));card.append(heading);
+ const owner=block.context||{},ownership=[owner.role?prettyValue([0,owner.role], '模型角色'):null,owner.attention,
+  owner.layer!==undefined?'层 '+owner.layer:null,owner.round_id!==undefined?'周期 '+owner.round_id:null,owner.operator].filter(value=>value!==null&&value!==undefined);
+ if(ownership.length)card.append(element('p',ownership.join(' · '),'sub'));
+ if(block.source_path!==undefined){const location=element('details',undefined,'report-source-location');location.append(element('summary',block.source_path.startsWith('/evidence_tables/')?'声明 CSV 的报告记录位置':'原生 JSON 位置'),element('code',block.source_path||'/（根对象）'));card.append(location);}
  if(block.kind==='table'&&block.headers.some(([,label])=>label.includes('公式'))){
   for(const row of rows){const cells=rowValues(data,row),formula=cells.find(c=>sourceMathTex(c[1]));
    if(!formula){card.append(labelledTable(block,data,[row]));continue;}
@@ -221,9 +225,9 @@ function initializeReport(){
  $('reportPrevious').onclick=()=>{reportPage--;renderAnalysisReport();};$('reportNext').onclick=()=>{reportPage++;renderAnalysisReport();};
  $('clearReportFocus').onclick=()=>{reportFocus=null;reportPage=0;renderAnalysisReport();};$('closeValue').onclick=()=>$('valueDialog').close();
  $('exportReport').onclick=()=>{
-  const rows=[['分析主题','采样组合','Rank','方法','分析项','字段','原始值']];
+  const rows=[['分析主题','采样组合','Rank','方法','分析项','数据记录位置','字段','原始值']];
   for(const {block,data,rows:recordRows}of currentReportSelection)for(const number of recordRows)for(const cell of rowValues(data,number)){
-   const label=block.headers.find(([column])=>column===cell[0])?.[1]||'说明';rows.push([REPORT.topics[block.topic],block.case,block.rank,block.method?dcNames[block.method]:'',methodDisplayText(block.title),prettyField(label),cell[1]]);
+   const label=block.headers.find(([column])=>column===cell[0])?.[1]||'说明';rows.push([REPORT.topics[block.topic],block.case,block.rank,block.method?dcNames[block.method]:'',methodDisplayText(block.title),block.source_path,prettyField(label),cell[1]]);
   }
   csv('10T_当前主题分析.csv',rows);
  };

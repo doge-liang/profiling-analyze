@@ -1,4 +1,5 @@
 const EQUATIONS = [
+ {group:'节点与 EP',title:'EP 组节点数换算',tex:String.raw`EP_t=\begin{cases}EP_{\mathrm{cfg}} & N_t=\lceil EP_{\mathrm{cfg}}/R_{\mathrm{node}}\rceil\\N_tR_{\mathrm{node}} & \text{otherwise}\end{cases}`,note:'Rnode 为每节点参与 Rank 数，EPcfg 为归档目标 EP。节点数保持归档值时沿用配置 EP，调整节点数后按每节点参与 Rank 数换算。'},
  {group:'GroupMatMul 与 TopK',title:'TopK 缩放',tex:String.raw`r_K^{(r)}=\frac{K_t^{(r)}}{K_s^{(r)}},\qquad G_t^{(r,a)}=\begin{cases}G_s^{(r,a)}r_K^{(r)} & \text{TopK scaling}\\G_s^{(r,a)} & \text{measured baseline}\end{cases}`,note:'主模型与草稿分别使用各自 TopK。源 TopK 取当前 case 的显式源配置，G 表示路由阶段 GroupMatMul 内核子集的单层累计耗时。'},
  {group:'Dispatch / Combine',title:'方法一 · 远端份额比',tex:String.raw`r_N=\frac{1-\ell/EP_t}{1-\ell/EP_s}`,note:'interhost 范围的 ℓ 为节点内参与 Rank 数，all_remote / remote 范围取 1。intranode 仅支持 EP 保持源配置，份额倍率为 1。EP、DP、物理卡与每卡参与芯片数分别来自配置。'},
  {group:'Dispatch / Combine',title:'方法一 · 通信耗时',tex:String.raw`\begin{aligned}D_t^{(r,a)}&=D_s^{(r,a)}r_K^{(r)}r_N+\varepsilon\\C_t^{(r,a)}&=C_s^{(r,a)}r_K^{(r)}r_N+\varepsilon\end{aligned}`,note:'默认每次 Dispatch、Combine 各附加 ε=0.014 ms。源耗时整体参与倍率换算。'},
@@ -37,6 +38,7 @@ function renderReportEquations() {
   [String.raw`a\in\{H,C,S\}`,'层类别，分别对应 HCA、CSA、SWA'],
   [String.raw`s,\ t`,'源实测配置与目标配置'],
   [String.raw`K,\ N,\ B`,'每 token 激活专家数、节点数、每 DP Batch'],
+  [String.raw`N_t,\ R_{\mathrm{node}},\ EP_{\mathrm{cfg}}`,'目标 EP 组节点数、每节点参与 Rank 数、归档目标 EP'],
   [String.raw`EP_s,\ EP_t,\ \ell`,'源 / 目标 EP 规模，以及通信份额模型的本地基数'],
   [String.raw`DP_t,\ N_{\mathrm{dev},t}`,'目标 DP 副本数与目标物理卡数'],
   [String.raw`W,\ G,\ D,\ C`,'单层区间、路由 GMM、Dispatch、Combine 耗时'],

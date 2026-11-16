@@ -88,7 +88,8 @@ class ReportPresentationTests(unittest.TestCase):
             self.assertFalse(any(c in named['filename'] for c in '<>:"/\\|?*'))
             self.assertEqual((root/named['filename']).read_text(encoding='utf-8'), page)
             self.assertNotIn('__REPORT_PRESENTATION__', (root/'assets/report.js').read_text(encoding='utf-8'))
-            self.assertIn('data-series="operator-share"', (root/'assets/report.js').read_text(encoding='utf-8'))
+            self.assertIn('data-value="operator-share"', (root/'assets/report.js').read_text(encoding='utf-8'))
+            self.assertNotIn('data-series="operator-share"', (root/'assets/report.js').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

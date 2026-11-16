@@ -11,11 +11,19 @@ function updateTrendControls(axis){
  const eligible=DATA.cases.filter(c=>(axis==='s'?c.bs:c.s)===Number($(fixedId).value));
  const apiCounts=new Map();for(const c of eligible){const api=String(trendContext(c)?.api_server_count??null);apiCounts.set(api,(apiCounts.get(api)||0)+1);}
  const apis=[...apiCounts].sort((a,b)=>b[1]-a[1]);
- fillOptions(apiId,[...apis.map(([api])=>[api,api==='null'?'未声明':api]),['all','全部 API，分别成线']]);
+ const apiOptions=apis.map(([api])=>[api,api==='null'?'未声明':api]);
+ if(apis.length>1)apiOptions.push(['all','全部 API，分别成线']);
+ fillOptions(apiId,apiOptions);
+ $(apiId).disabled=apis.length<2;
+ $(apiId).parentElement.hidden=apis.length<2;
  const selected=eligible.filter(c=>$(apiId).value==='all'||String(trendContext(c)?.api_server_count??null)===$(apiId).value);
  const cohortCounts=new Map();for(const c of selected){const group=String(trendContext(c)?.comparison_group??0);cohortCounts.set(group,(cohortCounts.get(group)||0)+1);}
  const cohorts=[...cohortCounts].sort((a,b)=>b[1]-a[1]);
- fillOptions(cohortId,[...cohorts.map(([group,count])=>[group,`条件组 ${group} · ${count} 组采样`]),['all','全部条件，分别成线']]);
+ const cohortOptions=cohorts.map(([group,count])=>[group,`条件组 ${group} · ${count} 组采样`]);
+ if(cohorts.length>1)cohortOptions.push(['all','全部条件，分别成线']);
+ fillOptions(cohortId,cohortOptions);
+ $(cohortId).disabled=cohorts.length<2;
+ $(cohortId).parentElement.hidden=cohorts.length<2;
 }
 function renderTrendPanel(axis,p){
  const isS=axis==='s',fixedId=isS?'fixedBs':'fixedS',apiId=isS?'trendApiS':'trendApiBs',cohortId=isS?'trendCohortS':'trendCohortBs';
@@ -47,7 +55,9 @@ function renderTrendPanel(axis,p){
   $(id+'-'+metric+'Legend').innerHTML=series.map(s=>`<span class="${s.dashed?'dashed':''}" style="--c:${s.color}">${safe(s.label)}</span>`).join('');
  }
  const xValues=new Set(selected.map(c=>isS?c.s:c.bs));
- $(id+'Note').textContent=`固定 ${isS?'每 DP Batch':'S'}=${$(fixedId).value}，API=${$(apiId).selectedOptions[0]?.textContent}，${$(cohortId).selectedOptions[0]?.textContent}。算子指标为${$(isS?'trendKindS':'trendKindBs').selectedOptions[0]?.textContent}的平均每层耗时。${xValues.size<2?'当前条件只有一个档位，显示对应估算点。':'折线按同一 API 与采样条件连接。'} 缺少参考的估算保留空缺。`;
+ const scopes=[...new Set(selected.map(c=>trendContext(c)?.comparison_scope).filter(Boolean))];
+ const condition=$(cohortId).disabled?`采样条件相同（${scopes.join('；')||'条件组 '+$(cohortId).value}），共 ${selected.length} 组采样` : $(cohortId).selectedOptions[0]?.textContent;
+ $(id+'Note').textContent=`固定 ${isS?'每 DP Batch':'S'}=${$(fixedId).value}，API=${$(apiId).selectedOptions[0]?.textContent}。${condition}。算子指标为${$(isS?'trendKindS':'trendKindBs').selectedOptions[0]?.textContent}的平均每层耗时。${xValues.size<2?'当前条件只有一个档位，显示对应估算点。':'折线按同一 API 与采样条件连接。'} 缺少参考的估算保留空缺。`;
 }
 function renderTrendPanels(p){renderTrendPanel('s',p);renderTrendPanel('bs',p);}
 function initializeTrendControls(){

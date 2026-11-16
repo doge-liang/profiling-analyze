@@ -1,6 +1,6 @@
 {
   "name": "profiling-analyze",
-  "version": "1.5.9",
+  "version": "1.5.10",
   "type": "skill",
   "description": "分析 Ascend profiling 与 NPU tracing，支持减层、TopK、EP 外推和跨 profiling 专题报告。",
   "files": [

@@ -14,3 +14,7 @@ main{max-width:1660px}.diagnostic-grid{display:grid;grid-template-columns:repeat
 .resource-table caption{text-align:left;font-size:11px;color:#52637a;padding:0 0 8px;caption-side:top}.heatmap-scale{display:flex;align-items:center;gap:8px;font-size:11px;color:#52637a;margin:10px 0}.heatmap-scale i{height:9px;flex:1;max-width:220px;background:linear-gradient(to right,rgba(35,102,200,.04),rgba(35,102,200,.38));border:1px solid #dce4ef}.chart-axes .axis-tick{font-variant-numeric:tabular-nums}
 
 #operatorDiagnostics>.diagnostic-grid{grid-template-columns:minmax(0,1fr)}.operator-view-note{margin:0 0 14px;padding:10px 12px;background:#f5f8fc;border-radius:6px}
+
+.trend-filters label[hidden]{display:none}.report-source-location{margin:8px 0;font-size:12px;color:#617188}.report-source-location code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;margin:6px 0}
+
+.controls label{max-width:100%;min-width:0}.equation-card,.variables>div{min-width:0}.operator-plot svg,.resource-table table{min-width:560px}@media(max-width:800px){.math-block .katex-display{text-align:left}}

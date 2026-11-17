@@ -8,6 +8,7 @@ import re
 
 from . import pmu_metrics
 from .supplementary import file_info
+from .extrapolation_stages import stage_evidence
 
 SIGNATURE_FIELDS = ('name', 'op_type', 'input_shapes', 'output_shapes',
                     'input_dtypes', 'output_dtypes', 'stream_id', 'task_type')
@@ -102,6 +103,20 @@ def operator_evidence(document, canonical):
         capture = next((item for item in native.get('captures', []) if item['rank'] == normalized['rank']), None)
         measurement = next((item for item in native.get('measurements', []) if item['rank'] == normalized['rank']), {})
         resources, reason = measured_resources(capture, measurement, references) if capture and groups else ({}, '缺少参考层资源证据。')
+        refined = {}
+        if capture and groups:
+            try:
+                configured_model = native['config'].get('sample_model')
+                model = {**(configured_model if isinstance(configured_model, dict) else {}), **native['source_model']}
+                deployment = (native['config'].get('source_conditions') or {}).get('deployment') or {}
+                if deployment.get('tp') == 1:
+                    for local, total in (('local_num_attention_heads', 'num_attention_heads'),
+                                         ('local_index_heads', 'index_n_heads')):
+                        if model.get(total):
+                            model.setdefault(local, model[total])
+                refined = stage_evidence(capture, measurement, references, model)
+            except (OSError, ValueError, KeyError, ArithmeticError) as error:
+                refined = {key: dict(status='UNAVAILABLE', reason=str(error)) for key in references}
         views = []
         for group in groups:
             kind = group['attention']
@@ -130,9 +145,16 @@ def operator_evidence(document, canonical):
                     operator['modeled'] = None
             resource_available=any(value is not None for row in operators.values()
                                    for value in [*row.get('ratios',[]),*row.get('times_us',[])])
+            detail = refined.get((group['role'], kind), {})
+            if detail.get('status') == 'MATCHED' and math.isclose(
+                    math.fsum(row['source_ms'] for row in detail['stages']), reference['wall'], abs_tol=1e-7):
+                stages = detail.get('expanded_stages', detail['stages'])
+            elif detail.get('status') == 'MATCHED':
+                detail = dict(status='UNAVAILABLE', reason='新阶段合计未闭合到已核验的参考层均值')
             views.append(dict(kind=kind, role=group['role'], reference_layers=group.get('reference_layers', []),
                 reference_samples=group.get('layer_round_samples', group.get('rounds')),
-                operators=list(operators.values()), stages=stages, matched=matched,
+                reference_layer_round_samples=len(measurement.get('rounds', []))*len(group.get('reference_layers', [])),
+                operators=list(operators.values()), stages=stages, stage_detail=detail, matched=matched,
                 resource_status='MEASURED' if resource_available else 'UNAVAILABLE',
                 resource_reason=reason or (None if resource_available else '当前参考范围缺少可用 PMU 指标。')))
         output[normalized['id']] = dict(rank=normalized['rank'], groups=views,

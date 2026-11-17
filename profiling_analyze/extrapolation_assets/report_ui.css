@@ -18,3 +18,16 @@ main{max-width:1660px}.diagnostic-grid{display:grid;grid-template-columns:repeat
 .trend-filters label[hidden]{display:none}.report-source-location{margin:8px 0;font-size:12px;color:#617188}.report-source-location code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;margin:6px 0}
 
 .controls label{max-width:100%;min-width:0}.equation-card,.variables>div{min-width:0}.operator-plot svg,.resource-table table{min-width:560px}@media(max-width:800px){.math-block .katex-display{text-align:left}}
+
+.full-model-chart{height:340px}#fullModelMethod{max-width:100%}@media(max-width:650px){.full-model-chart{height:300px}}
+
+.comparison-controls{gap:10px}.comparison-controls label{font-size:12px}.comparison-controls select{font-size:12px;min-height:34px;min-width:155px;max-width:250px;padding:6px 8px}#fullModelComparison .full-model-chart{height:300px}#fullModelComparison .legend{font-size:12px;gap:6px 12px}
+
+.local-scope{border:1px solid #dce4ef;border-radius:7px;padding:10px 12px;margin:12px 0}.local-scope legend{font-size:12px;color:#617188;padding:0 5px}.scope-controls{gap:12px}.scope-baseline{min-width:320px;max-width:100%}.controls label[hidden]{display:none}.scope-intro{margin:0 0 14px}.local-analysis-group{border-top:1px solid #e1e7ef;padding-top:16px;margin-top:20px}.throughput-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}.throughput-heading label{font-size:11px;color:#617188;white-space:nowrap}.throughput-heading input{width:58px;font-size:11px;min-height:26px;padding:3px 5px;margin-left:5px}.metric-chart .sub{font-size:10px;line-height:1.5;margin:4px 0}.trend-filters input{font-size:12px;min-height:32px;padding:5px 8px;width:100px}.comparison-controls input{font-size:12px;min-height:34px;padding:6px 8px;width:86px}.local-scope select{font-size:12px;min-height:34px;padding:6px 8px}#selectedEstimate .kpis{margin-top:16px}#selectedEstimate .kpi{padding:16px}#trendDashboard #estimateDetails{margin-top:20px}#estimateDetails .heading label{font-size:12px;color:#617188}#detailsDp{width:80px;margin-left:7px}@media(max-width:650px){.scope-baseline{min-width:0;width:100%}.local-scope{padding:9px}.local-scope .controls{gap:10px}}
+.tag,.report-context,.kpi small,.report-intro,.sub{overflow-wrap:anywhere;max-width:100%}
+
+#fullModelComparison .full-model-chart{height:220px}#fullModelComparison h4{margin:14px 0 6px}#fullModelComparison .throughput-heading h4{margin:0}#fullModelComparison .throughput-heading{margin-top:16px}#fullModelComparison .throughput-heading input{width:65px}
+.report-table.rank-summary-table td{padding:7px 10px;line-height:1.45;vertical-align:middle;white-space:nowrap}
+.report-table.rank-summary-table th{padding:8px 10px;line-height:1.45}
+.report-table.rank-summary-table th:first-child,.report-table.rank-summary-table td:first-child{min-width:65px;max-width:90px}
+.rank-summary-table .rank-cell-preview{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

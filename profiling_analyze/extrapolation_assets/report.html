@@ -15,35 +15,26 @@ section{scroll-margin-top:80px}
 </style>
 <header><div><h1>模型外推与 Profiling 分析报告</h1><p>8 主层 + 3 草稿层实测 · 全层条件估算 · 层、阶段与算子分析</p></div><span class="tag" style="color:#b7c7e0">归档实测与条件估算</span></header>
 <main>
-<nav id="reportIndex" aria-label="报告目录"><a href="#estimate">模型外推</a><a href="#operatorDiagnostics">算子与阶段</a><a href="#trendDashboard">参数趋势</a><a href="#analysisReport">实测明细</a><a href="#overview">实测结果汇总</a><a href="#sources">公式与推导条件</a></nav>
-<section id="estimate"><div class="card"><h2>外推参数</h2><p id="analysisSource" class="sub" style="margin:0 0 16px"></p><div class="controls">
-<label>实测基线<select id="baseline"></select></label>
-<label>GroupMatMul 外推方法<select id="gmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label>
-<label>Dispatch / Combine 外推方法<select id="dcMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label>
-<label>主模型 TopK<input id="topk" type="number" min="1" max="224" step="1" value="24"></label>
-<label>草稿 TopK<input id="draftTopk" type="number" min="1" max="224" step="1" value="24"></label>
-<label>EP组节点数<input id="nodes" type="number" min="1" step="1" value="16"></label>
-<label>目标 DP（吞吐换算）<input id="targetDp" type="number" min="1" value="128"></label>
-<label>目标物理卡数<input id="targetCards" type="number" min="1" value="128"></label>
-<label>目标主模型层数<input id="depth" type="number" min="8" max="1000" step="1" value="61"></label>
-<label>其中 HCA 层数<input id="hca" type="number" min="0" step="1" value="31"></label>
-<label>Dispatch / Combine 每次附加耗时（μs）<input id="overhead" type="number" min="0" max="10000" step="1" value="14"></label>
-<button id="reset">恢复本 case 参数</button></div>
-<p class="sub" id="baselineDescription"></p><p class="sub">DP 与物理卡输入用于固定周期假设下的吞吐换算和逻辑预算核验。DP 改变的工作量及调度影响需由对应采样补充。</p><p class="sub" id="methodDescription"></p>
+<nav id="reportIndex" aria-label="报告目录"><a href="#estimate">模型外推</a><a href="#operatorDiagnostics">算子与阶段</a><a href="#fullModelComparison">全模型对比</a><a href="#trendDashboard">参数趋势</a><a href="#analysisReport">实测明细</a><a href="#overview">实测结果汇总</a><a href="#sources">公式与推导条件</a></nav>
+<section id="estimate">
+<div class="card" id="globalTargets"><h2>共享目标配置</h2><p id="analysisSource" class="sub" style="margin:0 0 16px"></p>
+<p class="sub scope-intro">作用于所有交互外推的目标模型与部署预算。各图的基线、估算方法和吞吐 DP 在对应位置选择。</p>
+<div class="controls"><label>主模型 TopK<input id="topk" type="number" min="1" max="224" step="1" value="24"></label><label>草稿 TopK<input id="draftTopk" type="number" min="1" max="224" step="1" value="24"></label><label>EP组节点数<input id="nodes" type="number" min="1" step="1" value="16"></label><label>目标主模型层数<input id="depth" type="number" min="8" max="1000" step="1" value="61"></label><label>其中 HCA 层数<input id="hca" type="number" min="0" step="1" value="31"></label><label>目标物理卡数（部署预算）<input id="targetCards" type="number" min="1" value="128"></label><button id="resetGlobal">恢复共享默认配置</button></div>
 <div id="error" class="error" role="alert" hidden></div></div>
+<div class="card" id="selectedEstimate"><h2>单基线外推</h2><fieldset class="local-scope"><legend>本节配置 · 作用于下方 Duration 和单层算子对照</legend><div class="controls"><label>本节实测基线<select class="scope-baseline" id="baseline"></select></label><label>GroupMatMul 方法<select id="selectedGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label><label>Dispatch / Combine 方法<select id="selectedMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label><label>Dispatch / Combine 每次附加耗时（μs）<input id="selectedOverhead" type="number" min="0" step="1" value="14"></label><button id="reset">恢复本节默认配置</button></div></fieldset>
+<p class="sub" id="baselineDescription"></p><p class="sub" id="methodDescription"></p>
 <div id="estimateContent"><div class="kpis" aria-live="polite">
   <div class="kpi"><p>源减层实测 Duration · 8 主层 + 3 草稿层</p><strong id="kBase"></strong><small id="kRank"></small></div>
   <div class="kpi"><p>目标全层估计 Duration</p><strong id="kFull"></strong><small id="kDepth"></small></div>
 </div>
-<div class="card"><div class="heading"><h2>GroupMatMul / Dispatch / Combine</h2><span class="tag">单层参考均值 · ms/层</span></div><div class="scroll"><table><thead><tr><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="operatorRows"></tbody></table></div><p class="sub">GroupMatMul 对应路由阶段 GroupedMatmul / Ggmm 内核子集。HCA/CSA 的实测参考排除主模型第 0 层，草稿使用 SWA 层。单层数值是该类别全部参考样本的均值，Dispatch / Combine 包含融合执行成本。</p></div>
-</div></section>
+<div class="heading"><h3>GroupMatMul / Dispatch / Combine</h3><span class="tag">单层参考均值 · ms/层</span></div><div class="scroll"><table><thead><tr><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="operatorRows"></tbody></table></div><p class="sub">GroupMatMul 对应路由阶段 GroupedMatmul / Ggmm 内核子集。HCA/CSA 的实测参考排除主模型第 0 层，草稿使用 SWA 层。单层数值是该类别全部参考样本的均值，Dispatch / Combine 包含融合执行成本。</p></div></div></section>
 <section id="operatorDiagnostics" class="card">
   <div class="heading"><h2>算子与阶段分析</h2><span id="operatorScopeNote" class="tag"></span></div>
-  <div class="controls local-controls">
-    <label>参考层类别<select id="operatorKind"><option value="HCA">主模型 HCA</option><option value="CSA">主模型 CSA</option><option value="SWA">草稿 SWA</option></select></label>
+  <fieldset class="local-scope"><legend>本节基线与算子方法 · 作用于本节图表和算子导出</legend><div class="controls scope-controls"><label>本节实测基线<select class="scope-baseline" id="operatorBaseline"></select></label><label>GroupMatMul 方法<select id="operatorGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label><label>Dispatch / Combine 方法<select id="operatorMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label><label>附加耗时（μs/次）<input id="operatorOverhead" type="number" min="0" step="1" value="14"></label>
+    <label>算子与阶段统计范围<select id="operatorKind"><option value="MAIN">Target 主模型全层（HCA＋CSA）</option><option value="HCA">主模型 HCA</option><option value="CSA">主模型 CSA</option><option value="SWA">草稿 SWA</option></select></label>
     <label>Top 20 及明细的耗时口径<select id="operatorView"><option value="target">目标同类层累计估计（ms）</option><option value="source">实测参考层平均耗时（ms/参考层）</option></select></label>
     <button id="exportOperators">导出算子与实测资源数据</button>
-  </div>
+  </div></fieldset>
   <div class="sub operator-view-note" id="operatorViewHelp">
     <ol style="margin:0;padding-left:22px;line-height:1.8">
       <li><strong>目标同类层累计估计</strong>采用“估计平均每层算子耗时 × 目标同类层数”，例如主模型 HCA 的31层合计。</li>
@@ -53,65 +44,97 @@ section{scroll-margin-top:80px}
   </div>
   <div class="diagnostic-grid">
     <article class="chart-panel"><h3>Top 20 算子耗时与占比</h3><div id="operatorTop20" class="operator-plot"></div><p class="sub">蓝柱为当前视图的算子累计耗时，右侧百分比为各算子占该视图已知算子累计耗时的比例。并发 Kernel 分别累计。</p></article>
-    <article class="chart-panel"><h3>拆阶段耗时对照</h3><div id="stageBreakdown" class="operator-plot"></div><p class="sub" id="stageScopeNote"></p></article>
+    <article class="chart-panel"><div class="heading"><h3>拆阶段耗时对照</h3><button id="exportStages">导出阶段统计 CSV</button></div><div id="stageBreakdown" class="operator-plot"></div><p class="sub" id="stageScopeNote"></p><h4>Attention 准备细项（源实测）</h4><p id="prepareScopeNote" class="sub"></p><div id="prepareBreakdown" class="operator-plot"></div><div id="prepareDetails" class="scroll"></div></article>
     <article class="chart-panel"><h3>算子资源热力图 <span class="measured-label">实测资源值</span></h3><div id="operatorHeatmap" class="resource-table"></div><p class="sub">沿用所选参考层的原始 PMU，按对应 AIC / AIV 周期加权。缺测保留空缺。</p></article>
     <article class="chart-panel"><div class="heading"><h3>算子资源贡献 <span class="measured-label">实测资源值</span></h3><label>排序<select id="resourceDimension"><option value="0">Cube</option><option value="1">Vector</option><option value="2">AIC MTE2</option><option value="3">AIV MTE2</option></select></label></div><div class="legend resource-legend"><span style="--c:#2366c8">Cube</span><span style="--c:#009d84">Vector</span><span style="--c:#8b5be2">AIC MTE2</span><span style="--c:#d5779f">AIV MTE2</span></div><div id="operatorContribution" class="operator-plot"></div><p class="sub">各流水线以实测范围内全部算子的该项资源时间为分母，资源值沿用实测。图中不叠加目标层数或 TopK 倍率。</p></article>
   </div>
   <p class="sub" id="operatorResourceNote"></p>
   <details><summary>完整算子数据与资源覆盖</summary><div id="operatorDetails" class="scroll"></div></details>
 </section>
+<section id="fullModelComparison" class="card" hidden>
+  <h2>全模型耗时对比</h2>
+  <div class="diagnostic-grid">
+    <article class="chart-panel">
+      <h3>不同每 DP Batch Size · 观察投机步长的耗时趋势</h3>
+      <p class="sub">本组估算方法作用于下方完整周期、TPOT 和吞吐三张图。</p><div class="controls comparison-controls">
+        <label>本组 GroupMatMul 方法<select id="fullModelGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label>
+        <label>本组 Dispatch / Combine 方法<select id="fullModelMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label><label>附加耗时（μs/次）<input id="fullModelOverhead" type="number" min="0" step="1" value="14"></label>
+      </div>
+      <p class="sub" id="fullModelScope"></p>
+      <h4>完整周期</h4><div id="fullModelLegend" class="legend"></div>
+      <div class="charts full-model-chart"><canvas id="fullModelChart" aria-label="不同每 DP Batch Size 的全模型耗时随投机步长变化"></canvas></div>
+      <h4>TPOT</h4><div id="fullModelTpotLegend" class="legend"></div><div class="charts full-model-chart"><canvas id="fullModelTpotChart" aria-label="不同每 DP Batch Size的 TPOT 趋势"></canvas></div>
+      <div class="throughput-heading"><h4>单物理卡吞吐</h4><label>本图目标 DP<input id="fullModelDp" type="number" min="1" step="1"></label></div><p class="sub" id="fullModelThroughputScope"></p><div id="fullModelThroughputLegend" class="legend"></div><div class="charts full-model-chart"><canvas id="fullModelThroughputChart" aria-label="不同每 DP Batch Size的单物理卡吞吐趋势"></canvas></div>
+      <details><summary>查看各组统计数值</summary><div class="scroll" id="fullModelStatistics"></div></details>
+    </article>
+    <article class="chart-panel">
+      <h3>不同投机步长 · 观察每 DP Batch Size 的耗时趋势</h3>
+      <p class="sub">本组估算方法作用于下方完整周期、TPOT 和吞吐三张图。</p><div class="controls comparison-controls">
+        <label>本组 GroupMatMul 方法<select id="fullModelBatchGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label>
+        <label>本组 Dispatch / Combine 方法<select id="fullModelBatchMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label><label>附加耗时（μs/次）<input id="fullModelBatchOverhead" type="number" min="0" step="1" value="14"></label>
+      </div>
+      <p class="sub" id="fullModelBatchScope"></p>
+      <h4>完整周期</h4><div id="fullModelBatchLegend" class="legend"></div>
+      <div class="charts full-model-chart"><canvas id="fullModelBatchChart" aria-label="不同投机步长的全模型耗时随每 DP Batch Size 变化"></canvas></div>
+      <h4>TPOT</h4><div id="fullModelBatchTpotLegend" class="legend"></div><div class="charts full-model-chart"><canvas id="fullModelBatchTpotChart" aria-label="不同投机步长的 TPOT 趋势"></canvas></div>
+      <div class="throughput-heading"><h4>单物理卡吞吐</h4><label>本图目标 DP<input id="fullModelBatchDp" type="number" min="1" step="1"></label></div><p class="sub" id="fullModelBatchThroughputScope"></p><div id="fullModelBatchThroughputLegend" class="legend"></div><div class="charts full-model-chart"><canvas id="fullModelBatchThroughputChart" aria-label="不同投机步长的单物理卡吞吐趋势"></canvas></div>
+      <details><summary>查看各组统计数值</summary><div class="scroll" id="fullModelBatchStatistics"></div></details>
+    </article>
+  </div>
+</section>
 <section id="trendDashboard" class="card">
-  <div class="heading"><h2>各基线的全层外推</h2><button id="exportEstimates">导出平均每层算子对照 CSV</button></div>
+  <h2>各基线的全层外推</h2>
   <article class="trend-panel" id="sTrendPanel" aria-labelledby="sTrendTitle">
-    <h3 id="sTrendTitle">固定 BS · 观察投机步长 S 的变化</h3>
+    <h3 id="sTrendTitle">固定每 DP Batch Size · 观察投机步长的变化</h3>
     <fieldset class="trend-filters"><legend>本面板筛选 · 作用于下方六张图</legend>
-      <label>固定每 DP Batch<select id="fixedBs"></select></label>
+      <label>固定每 DP Batch Size<select id="fixedBs"></select></label>
       <label>固定 API<select id="trendApiS"></select></label>
       <label>固定采样条件<select id="trendCohortS"></select></label>
-    <label>算子层类别<select id="trendKindS"></select></label></fieldset>
+    <label>算子统计范围<select id="trendKindS"></select></label><label>GroupMatMul 方法<select id="sTrendGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label><label>方法一附加耗时（μs/次）<input id="sTrendOverhead" type="number" min="0" step="1" value="14"></label></fieldset>
     <p class="sub trend-scope" id="sTrendNote"></p>
     <div class="trend-metrics">
-      <div class="metric-chart"><h4>完整周期</h4><div id="sTrend-fullLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-full" aria-label="固定 BS · 观察投机步长 S 的变化 · 完整周期"></canvas></div></div>
-      <div class="metric-chart"><h4>TPOT（配置 Neff）</h4><div id="sTrend-tpotLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-tpot" aria-label="固定 BS · 观察投机步长 S 的变化 · TPOT（配置 Neff）"></canvas></div></div>
-      <div class="metric-chart"><h4>单物理卡吞吐（配置 Neff）</h4><div id="sTrend-throughputLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-throughput" aria-label="固定 BS · 观察投机步长 S 的变化 · 单物理卡吞吐（配置 Neff）"></canvas></div></div>
-      <div class="metric-chart"><h4>GroupMatMul 平均每层耗时</h4><div id="sTrend-gmmLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-gmm" aria-label="固定 BS · 观察投机步长 S 的变化 · GroupMatMul 平均每层耗时"></canvas></div></div>
-      <div class="metric-chart"><h4>Dispatch 平均每层耗时</h4><div id="sTrend-dispatchLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-dispatch" aria-label="固定 BS · 观察投机步长 S 的变化 · Dispatch 平均每层耗时"></canvas></div></div>
-      <div class="metric-chart"><h4>Combine 平均每层耗时</h4><div id="sTrend-combineLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-combine" aria-label="固定 BS · 观察投机步长 S 的变化 · Combine 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4>完整周期</h4><div id="sTrend-fullLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-full" aria-label="固定每 DP Batch Size · 观察投机步长的变化 · 完整周期"></canvas></div></div>
+      <div class="metric-chart"><h4>TPOT（配置 Neff）</h4><div id="sTrend-tpotLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-tpot" aria-label="固定每 DP Batch Size · 观察投机步长的变化 · TPOT（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><div class="throughput-heading"><h4>单物理卡吞吐（配置 Neff）</h4><label>本图目标 DP<input id="throughputDpS" type="number" min="1" step="1"></label></div><p id="sTrend-throughputScope" class="sub"></p><div id="sTrend-throughputLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-throughput" aria-label="固定每 DP Batch Size · 观察投机步长的变化 · 单物理卡吞吐（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><h4 id="sTrend-gmmTitle">GroupMatMul 平均每层耗时</h4><div id="sTrend-gmmLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-gmm" aria-label="固定每 DP Batch Size · 观察投机步长的变化 · GroupMatMul 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4 id="sTrend-dispatchTitle">Dispatch 平均每层耗时</h4><div id="sTrend-dispatchLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-dispatch" aria-label="固定每 DP Batch Size · 观察投机步长的变化 · Dispatch 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4 id="sTrend-combineTitle">Combine 平均每层耗时</h4><div id="sTrend-combineLegend" class="legend metric-legend"></div><div class="charts"><canvas id="sTrend-combine" aria-label="固定每 DP Batch Size · 观察投机步长的变化 · Combine 平均每层耗时"></canvas></div></div>
     </div>
   </article>
   <article class="trend-panel" id="bsTrendPanel" aria-labelledby="bsTrendTitle">
-    <h3 id="bsTrendTitle">固定 S · 观察每 DP Batch 的变化</h3>
+    <h3 id="bsTrendTitle">固定投机步长 · 观察每 DP Batch Size 的变化</h3>
     <fieldset class="trend-filters"><legend>本面板筛选 · 作用于下方六张图</legend>
-      <label>固定投机步长 S<select id="fixedS"></select></label>
+      <label>固定投机步长<select id="fixedS"></select></label>
       <label>固定 API<select id="trendApiBs"></select></label>
       <label>固定采样条件<select id="trendCohortBs"></select></label>
-    <label>算子层类别<select id="trendKindBs"></select></label></fieldset>
+    <label>算子统计范围<select id="trendKindBs"></select></label><label>GroupMatMul 方法<select id="bsTrendGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label><label>方法一附加耗时（μs/次）<input id="bsTrendOverhead" type="number" min="0" step="1" value="14"></label></fieldset>
     <p class="sub trend-scope" id="bsTrendNote"></p>
     <div class="trend-metrics">
-      <div class="metric-chart"><h4>完整周期</h4><div id="bsTrend-fullLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-full" aria-label="固定 S · 观察每 DP Batch 的变化 · 完整周期"></canvas></div></div>
-      <div class="metric-chart"><h4>TPOT（配置 Neff）</h4><div id="bsTrend-tpotLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-tpot" aria-label="固定 S · 观察每 DP Batch 的变化 · TPOT（配置 Neff）"></canvas></div></div>
-      <div class="metric-chart"><h4>单物理卡吞吐（配置 Neff）</h4><div id="bsTrend-throughputLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-throughput" aria-label="固定 S · 观察每 DP Batch 的变化 · 单物理卡吞吐（配置 Neff）"></canvas></div></div>
-      <div class="metric-chart"><h4>GroupMatMul 平均每层耗时</h4><div id="bsTrend-gmmLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-gmm" aria-label="固定 S · 观察每 DP Batch 的变化 · GroupMatMul 平均每层耗时"></canvas></div></div>
-      <div class="metric-chart"><h4>Dispatch 平均每层耗时</h4><div id="bsTrend-dispatchLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-dispatch" aria-label="固定 S · 观察每 DP Batch 的变化 · Dispatch 平均每层耗时"></canvas></div></div>
-      <div class="metric-chart"><h4>Combine 平均每层耗时</h4><div id="bsTrend-combineLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-combine" aria-label="固定 S · 观察每 DP Batch 的变化 · Combine 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4>完整周期</h4><div id="bsTrend-fullLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-full" aria-label="固定投机步长 · 观察每 DP Batch Size 的变化 · 完整周期"></canvas></div></div>
+      <div class="metric-chart"><h4>TPOT（配置 Neff）</h4><div id="bsTrend-tpotLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-tpot" aria-label="固定投机步长 · 观察每 DP Batch Size 的变化 · TPOT（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><div class="throughput-heading"><h4>单物理卡吞吐（配置 Neff）</h4><label>本图目标 DP<input id="throughputDpBs" type="number" min="1" step="1"></label></div><p id="bsTrend-throughputScope" class="sub"></p><div id="bsTrend-throughputLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-throughput" aria-label="固定投机步长 · 观察每 DP Batch Size 的变化 · 单物理卡吞吐（配置 Neff）"></canvas></div></div>
+      <div class="metric-chart"><h4 id="bsTrend-gmmTitle">GroupMatMul 平均每层耗时</h4><div id="bsTrend-gmmLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-gmm" aria-label="固定投机步长 · 观察每 DP Batch Size 的变化 · GroupMatMul 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4 id="bsTrend-dispatchTitle">Dispatch 平均每层耗时</h4><div id="bsTrend-dispatchLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-dispatch" aria-label="固定投机步长 · 观察每 DP Batch Size 的变化 · Dispatch 平均每层耗时"></canvas></div></div>
+      <div class="metric-chart"><h4 id="bsTrend-combineTitle">Combine 平均每层耗时</h4><div id="bsTrend-combineLegend" class="legend metric-legend"></div><div class="charts"><canvas id="bsTrend-combine" aria-label="固定投机步长 · 观察每 DP Batch Size 的变化 · Combine 平均每层耗时"></canvas></div></div>
     </div>
   </article>
-  <div class="diagnostic-grid sensitivity-grid">
+<div class="local-analysis-group"><h3>TopK 敏感性分析</h3><fieldset class="local-scope"><legend>本组配置 · 作用于下方两张敏感性图</legend><div class="controls"><label>本节实测基线<select class="scope-baseline" id="sensitivityBaseline"></select></label><label>GroupMatMul 方法<select id="sensitivityGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label><label>通信图方法一附加耗时（μs/次）<input id="sensitivityOverhead" type="number" min="0" step="1" value="14"></label></div></fieldset>  <div class="diagnostic-grid sensitivity-grid">
     <article class="chart-panel"><h3>GroupMatMul 随 TopK 变化</h3><p class="sub" id="gmmFixedNote"></p><div id="gmmSensitivityLegend" class="legend"></div><div class="charts"><canvas id="gmmSensitivity"></canvas></div></article>
     <article class="chart-panel"><h3>通信方法对全层周期的影响</h3><p class="sub" id="scenarioFixedNote"></p><div id="scenarioLegend" class="legend"></div><div class="charts"><canvas id="scenarioChart"></canvas></div></article>
   </div>
-  <details><summary>平均每层算子对照与 Duration 明细</summary>
+</div>
+  <details id="estimateDetails"><summary>平均每层算子对照与 Duration 明细</summary><fieldset class="local-scope"><legend>本组配置 · 作用于本组对照表、周期图和 CSV</legend><div class="controls"><label>本节实测基线<select class="scope-baseline" id="detailsBaseline"></select></label><label>GroupMatMul 方法<select id="detailsGmmMethod"><option value="topk">按 TopK 比例外推</option><option value="measured">沿用实测耗时</option></select></label><label>各基线与周期图通信方法<select id="detailsMethod"><option value="method1">方法一 · 跨节点份额外推</option><option value="method2">方法二 · 历史通信比值外推</option><option value="measured">沿用实测耗时</option></select></label><label>方法一附加耗时（μs/次）<input id="detailsOverhead" type="number" min="0" step="1" value="14"></label><button id="exportEstimates">导出各基线算子对照 CSV</button></div></fieldset><p class="sub" id="detailsScope"></p>
     <h3>当前基线 · 三个通信 case 的平均每层算子变化</h3><button id="exportScenarios">导出三个 case 平均每层对照 CSV</button>
     <div class="scroll"><table><thead><tr><th>Dispatch / Combine 方法</th><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="scenarioRows"></tbody></table></div>
     <h3>各基线 · 当前方法的平均每层算子变化</h3>
     <div class="scroll"><table><thead><tr><th>基线</th><th>源 Rank</th><th>模型与层类别</th><th>算子</th><th>实测平均 ms/层</th><th>估计平均 ms/层</th><th>增加 ms/层</th><th>平均每层增加 %</th></tr></thead><tbody id="caseRows"></tbody></table></div>
-    <h3>各基线 Duration 与目标运行指标</h3>
+    <div class="heading"><h3>各基线 Duration 与目标运行指标</h3><label>本表吞吐目标 DP<input id="detailsDp" type="number" min="1" step="1"></label></div><p class="sub">DP 与物理卡输入用于固定周期假设下的吞吐换算和逻辑预算核验。DP 改变的工作量及调度影响需由对应采样补充。</p>
     <div class="scroll"><table><thead><tr><th>基线</th><th>源 Rank</th><th>源主层+草稿层</th><th>源减层实测 Duration ms</th><th>目标主层+草稿层</th><th>目标全层估计 Duration ms</th><th>目标 TPOT</th><th>目标单卡 token/s</th></tr></thead><tbody id="durationRows"></tbody></table></div>
-  </details>
   <details id="closureDetails"><summary>周期闭合与路由算子累计</summary><div class="diagnostic-grid"><article class="chart-panel"><h3>周期的五项构成</h3><div class="charts"><canvas id="composition"></canvas></div><div id="compositionLegend" class="legend"></div></article><article class="chart-panel"><h3>路由算子累计耗时</h3><div class="charts"><canvas id="operatorsChart"></canvas></div><div id="operatorsLegend" class="legend"></div></article></div></details>
+  </details>
 </section>
 <!--__REPORT_SECTION__-->
-<section id="overview"><div class="card"><div class="heading"><h2>实测结果汇总</h2><button id="exportProfiling">导出筛选后 CSV</button></div><div class="controls"><label>耗时指标<select id="metric"><option value="mean_cycle_ms">完整本地周期均值</option><option value="p50_cycle_ms">完整本地周期 P50</option><option value="p95_cycle_ms">完整本地周期 P95</option><option value="mean_main_chain_ms">主模型层链 均值</option><option value="mean_draft_chain_ms">草稿层链 均值</option><option value="mean_adjacent_main_hc_interval_ms">相邻主0 HC 起点间隔均值</option></select></label><label>API server count<select id="api"><option value="all">全部</option><option>2</option><option>4</option></select></label></div><div class="notice">按各 case 的 trim_rounds 裁剪后，汇总全部采集 Rank 的保留周期，每个周期等权。顶部外推采用源周期均值最大的已采集 Rank 作为参考。主/草稿指标为 HC 层链跨度。</div><div id="profilingLegend" class="legend"></div><div class="charts" style="height:350px"><canvas id="profilingChart" aria-label="按S及API并发分组的profiling耗时随Batch变化"></canvas></div><p class="sub" id="metricScope"></p><div class="scroll"><table><thead><tr><th>case</th><th>每 DP BS</th><th>候选 S</th><th>API count</th><th>完整周期样本数</th><th>当前指标 ms</th><th>主层链 ms</th><th>草稿链 ms</th><th>备注</th></tr></thead><tbody id="profilingRows"></tbody></table></div><p class="sub">缺失组合与不可用指标保留空缺。比较 BS / S 时保留每组采样条件、参考 Rank、Neff 与裁剪范围。</p></div></section>
+<section id="overview"><div class="card"><div class="heading"><h2>实测结果汇总</h2><button id="exportProfiling">导出筛选后 CSV</button></div><div class="controls"><label>耗时指标<select id="metric"><option value="mean_cycle_ms">完整本地周期均值</option><option value="p50_cycle_ms">完整本地周期 P50</option><option value="p95_cycle_ms">完整本地周期 P95</option><option value="mean_main_chain_ms">主模型层链 均值</option><option value="mean_draft_chain_ms">草稿层链 均值</option><option value="mean_adjacent_main_hc_interval_ms">相邻主0 HC 起点间隔均值</option></select></label><label>API server count<select id="api"><option value="all">全部</option><option>2</option><option>4</option></select></label></div><div class="notice">按各 case 的 trim_rounds 裁剪后，汇总全部采集 Rank 的保留周期，每个周期等权。顶部外推采用源周期均值最大的已采集 Rank 作为参考。主/草稿指标为 HC 层链跨度。</div><div id="profilingLegend" class="legend"></div><div class="charts" style="height:350px"><canvas id="profilingChart" aria-label="按S及API并发分组的profiling耗时随Batch变化"></canvas></div><p class="sub" id="metricScope"></p><div class="scroll"><table><thead><tr><th>case</th><th>每 DP Batch Size</th><th>候选 S</th><th>API count</th><th>完整周期样本数</th><th>当前指标 ms</th><th>主层链 ms</th><th>草稿链 ms</th><th>备注</th></tr></thead><tbody id="profilingRows"></tbody></table></div><p class="sub">缺失组合与不可用指标保留空缺。比较 BS / S 时保留每组采样条件、参考 Rank、Neff 与裁剪范围。</p></div></section>
 <section id="sources"><div class="card"><h2>公式与推导条件</h2><p class="sub">各 case 的源/目标模型结构、TopK、EP、DP、物理卡和每卡参与芯片数取显式配置。层数扩展使用角色与 Attention 类别参考均值。</p><h3 style="margin-top:24px">变量定义</h3><div id="equationVariables" class="variables"></div><div id="equationCards" class="equations"></div><h3 style="margin-top:30px">推导条件与测量边界</h3><ul class="condition-list"><li>主第 0 层保留在源周期账本中，参考层均值排除该层。HCA / CSA 按 Attention 类别取样，草稿 SWA 独立取样。</li><li>新增主模型层使用相同类别的参考区间，层间衔接与主草稿切换、尾部成本采用源条件的稳定性假设。</li><li>GroupMatMul 采用等效率的 TopK 比例缩放。隐藏维度、中间维度、量化和本地专家配置沿用源条件。</li><li>目标路由、padding、图容量、上下文及网络竞争的变化保留为外推条件。节点内样本仅支持原 EP 下的通信份额估计，跨节点扩展需要有远端份额的源样本。</li><li>TPOT 和吞吐采用配置 Neff。S 表示草稿候选 token 数，TopK 表示每 token 激活专家数。</li></ul><details><summary>数据来源与复核记录</summary><div id="sourceInfo"></div><div id="coverageInfo"></div></details></div></section>
 <footer>本页面包含所需数据与绘图代码，可离线打开。图表支持悬停查看数值，表格与 CSV 提供精确对照。</footer>
 </main>

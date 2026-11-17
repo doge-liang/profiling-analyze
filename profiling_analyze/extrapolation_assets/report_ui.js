@@ -10,7 +10,7 @@ const topicSummaries=[
  '查阅采样状态、Rank 选择、测量边界、版本、文件校验及原始 PMU 证据。记录卡片附有对应的 JSON 位置。'
 ];
 const fieldNames={
- bs:'每 DP Batch',draft_tokens:'投机候选数 S',effective_tokens_per_round:'每轮有效新 token 数',
+ bs:'每 DP Batch Size',draft_tokens:'投机候选数 S',effective_tokens_per_round:'每轮有效新 token 数',
  base_ep:'源 EP',target_ep:'目标 EP',source_dp:'源 DP',target_dp:'目标 DP',source_devices:'源物理卡数',target_devices:'目标物理卡数',ranks_per_node:'每节点参与 Rank 数',
  source_layer_envelopes_ms:'源层区间合计 (ms)',source_internal_gap_ms:'源内部衔接合计 (ms)',residual_ms:'轮次剩余区间 (ms)',excluded_reference_layer_wall_ms:'排除参考的源层区间 (ms)',
  extra_ms_per_call:'每次 Dispatch / Combine 附加耗时 (ms)',renderer_version:'报告生成版本',profile_version:'分析版本',generated_at:'生成时间',
@@ -101,16 +101,17 @@ async function selectedReportBlocks(){
  }
  return selected.sort((a,b)=>(a.block.priority??5)-(b.block.priority??5)||(a.block.kind==='prose')-(b.block.kind==='prose'));
 }
-function reportCell(block,cell,label){
+function reportCell(block,cell,label,compact=false){
  const td=element('td');
  if(!cell){td.textContent='—';return td;}
  const formula=sourceMathTex(cell[1]);
  if(formula)td.append(equationNode(formula));
+ else if(compact&&cell[2]!=='n')td.append(element('span',prettyValue(cell,label),'rank-cell-preview'));
  else td.textContent=prettyValue(cell,label);
  if(cell[2]==='n')td.className='report-number';
  td.tabIndex=0;td.title='查看完整值';
  td.onclick=()=>showReportValue(block,label,cell);
- td.onkeydown=event=>{if(event.key==='Enter')showReportValue(block,label,cell);};
+ td.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();showReportValue(block,label,cell);}};
  return td;
 }
 function labelledTable(block,data,rows){
@@ -118,6 +119,8 @@ function labelledTable(block,data,rows){
  for(const row of rows)for(const cell of rowValues(data,row))if(!columns.has(cell[0]))columns.set(cell[0],'补充说明 '+(columns.size+1));
  const fields=[...columns].sort((a,b)=>a[0]-b[0]);
  const wrapper=element('div',undefined,'report-table-wrap'),table=element('table',undefined,'report-table');
+ const compact=/\/source\/per_rank$/.test(block.source_path||'')||block.title==='源实测基线 · 逐 Rank 统计';
+ if(compact)table.classList.add('rank-summary-table');
  const head=element('thead'),headRow=element('tr');fields.forEach(([,label])=>headRow.append(element('th',label)));head.append(headRow);table.append(head);
  const body=element('tbody');let page=0;const size=16;
  const previous=element('button','前一组记录'),next=element('button','后一组记录'),status=element('span',undefined,'pager');
@@ -125,14 +128,16 @@ function labelledTable(block,data,rows){
   body.replaceChildren();
   for(const row of rows.slice(page*size,(page+1)*size)){
    const cells=new Map(rowValues(data,row).map(c=>[c[0],c]));const tr=element('tr');
-   for(const [index,label]of fields)tr.append(reportCell(block,cells.get(index),label));body.append(tr);
+   for(const [index,label]of fields)tr.append(reportCell(block,cells.get(index),label,compact));body.append(tr);
   }
   previous.disabled=page===0;next.disabled=(page+1)*size>=rows.length;
   status.textContent=`记录 ${page*size+1}–${Math.min(rows.length,(page+1)*size)} / ${rows.length}`;
  };
  previous.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};
  table.append(body);wrapper.append(table);draw();
- const outer=element('div');outer.append(wrapper);
+ const outer=element('div');
+ if(compact)outer.append(element('p','长文本单行显示，点击单元格或按 Enter 查看完整内容。','sub'));
+ outer.append(wrapper);
  if(rows.length>size){const pager=element('div',undefined,'record-pagination');pager.append(previous,status,next);outer.append(pager);}
  return outer;
 }
